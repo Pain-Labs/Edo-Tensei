@@ -2,6 +2,16 @@
 
 All notable changes to the "Edo Tensei" extension will be documented in this file.
 
+## [1.5.1] - Skill Installer UX - 2026-06-16
+
+### 🧠 Skill Installer UX
+
+- **3-state install flow**: Workspace → Mode → Agents, with back navigation at every step
+- **Multi-root workspace support**: Shows workspace picker (with active-editor pre-selection hint) when multiple folders are open
+- **Auto Install**: `npx skills add Pain-Labs/Edo-Tensei` launched in a terminal with one click
+- **Manual Install**: Multi-select agent picker; choose one or more of Claude Code, GitHub Copilot, Kiro IDE, Antigravity, Cline, Gemini CLI, Cursor
+- All agent options now use `$(file-code)` icon for visual consistency
+
 ## [1.5.0] - Session Search & Save Fix - 2026-06-03
 
 ### 🔍 Session Keyword Search (closes #34)

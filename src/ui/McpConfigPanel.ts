@@ -203,6 +203,7 @@ export class McpConfigPanel {
             { key: 'list_ide_sources', description: 'List supported IDE sources' },
             { key: 'get_session', description: 'Get session metadata' },
             { key: 'get_session_messages', description: 'Get full conversation messages' },
+            { key: 'search_sessions', description: 'Full-text search across sessions' },
             { key: 'generate_handoff_prompt', description: 'Generate handoff prompt (path/fullText)' },
             { key: 'export_session', description: 'Export session to .edo_tensei/' },
             { key: 'get_mcp_config', description: 'Get client-specific config' },

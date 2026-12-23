@@ -26,7 +26,7 @@ import * as path from 'path';
 import * as os from 'os';
 import { CapturedSession, ChatMessage, IChatExtractor } from './types';
 import { PathInference } from '../PathInference';
-import { getAntigravityBrainDirs } from './antigravityPaths';
+import { getAntigravityBrainDirs, getAntigravityBrainDirsSync } from './antigravityPaths';
 
 interface OverviewLine {
   step_index?: number;
@@ -52,6 +52,10 @@ export class AntigravityExtractor implements IChatExtractor {
   /** 預設 brain 路徑，僅用於 extract() 的 empty fallback 回傳值。 */
   private static defaultBrainDir(): string {
     return path.join(os.homedir(), '.gemini', 'antigravity', 'brain');
+  }
+
+  getDefaultScanPaths(): string[] {
+    return getAntigravityBrainDirsSync();
   }
 
   async extract(_workspacePath?: string, customScanPaths: string[] = []): Promise<CapturedSession> {

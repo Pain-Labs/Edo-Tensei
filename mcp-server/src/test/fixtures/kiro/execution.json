@@ -1,0 +1,18 @@
+{
+ "executionId": "00000000-0000-4000-8000-000000000011",
+ "graph": {
+  "context": {
+   "messages": [
+    {
+     "role": "bot",
+     "entries": [
+      {
+       "type": "text",
+       "text": "The kiro reader stops before the final newline; flushing the buffer fixes it."
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

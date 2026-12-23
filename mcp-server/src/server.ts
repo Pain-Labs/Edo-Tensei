@@ -25,10 +25,11 @@ import {
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
-import { z } from 'zod';
+import { z } from 'zod/v4';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import { SessionTools } from './tools/sessionTools.js';
+import { DEFAULT_MAX_MESSAGES, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, SUPPORTED_IDES, SessionTools } from './tools/sessionTools.js';
 import { HandoffTools } from './tools/handoffTools.js';
+import { createInvalidParamsError } from './utils/ResponseFactory.js';
 import { Logger } from './utils/Logger.js';
 
 const SERVER_NAME = 'edo-tensei';
@@ -42,64 +43,72 @@ const LOG_LEVEL_ORDER: LoggingLevel[] = [
 
 // ── Tool definitions (schemas) ─────────────────────────────────────────────────────
 
+const SESSION_ID_DESCRIPTION = 'Session ID exactly as returned by a scan or search ("ide:sessionId@hash"). "ide:sessionId" also works and picks the newest match.';
+
+const PAGE_SCHEMA = {
+  limit: z.number().int().min(1).max(MAX_PAGE_SIZE).optional().describe(`Sessions per page (default ${DEFAULT_PAGE_SIZE}, max ${MAX_PAGE_SIZE}).`),
+  offset: z.number().int().min(0).optional().describe('Number of sessions to skip, for paging. Default: 0.'),
+};
+
 const TOOL_DEFS = {
   scan_all_sessions: {
-    description: 'Scan all supported IDEs and return a summary of all accessible sessions.',
-    schema: {},
+    description: 'List sessions from all supported IDEs, newest first, one page at a time. Returns the overall total and a per-IDE count. messageCount is null for sessions that were not parsed (files over 10 MB, or the time budget ran out).',
+    schema: PAGE_SCHEMA,
   },
   scan_project_sessions: {
-    description: 'Scan for sessions related to a specific workspace/project path.',
+    description: 'List sessions whose recorded workspace is the given path, a parent of it, or inside it, newest first, one page at a time. Sessions without a recorded workspace (all Cowork sessions, some Antigravity and Kiro ones) are never included.',
     schema: {
-      workspacePath: z.string().describe('Absolute path to the workspace/project directory to scan for.'),
+      workspacePath: z.string().min(1).describe('Absolute path to the workspace/project directory. It does not have to exist anymore.'),
+      ...PAGE_SCHEMA,
     },
   },
   list_ide_sources: {
-    description: 'List all supported IDE sources and their scan status.',
+    description: 'List the supported IDEs with their scan paths, whether any of those paths exist, and how many sessions were found.',
     schema: {},
   },
   get_session: {
-    description: 'Get detailed information about a specific session (without full messages).',
+    description: 'Get metadata and the message count of one session, without its messages.',
     schema: {
-      sessionId: z.string().describe('Session ID in format "ide:sessionId" (e.g., "cursor:abc123").'),
+      sessionId: z.string().min(1).describe(SESSION_ID_DESCRIPTION),
     },
   },
   get_session_messages: {
-    description: 'Get the full conversation messages for a specific session.',
+    description: `Get the conversation of one session in chronological order. Returns the most recent ${DEFAULT_MAX_MESSAGES} messages unless maxMessages is given; "truncated" tells whether older messages were left out and "totalMessages" how many exist.`,
     schema: {
-      sessionId: z.string().describe('Session ID in format "ide:sessionId".'),
-      maxMessages: z.number().optional().describe('Maximum number of messages to return (optional).'),
+      sessionId: z.string().min(1).describe(SESSION_ID_DESCRIPTION),
+      maxMessages: z.number().int().min(1).optional().describe(`How many of the most recent messages to return. Default: ${DEFAULT_MAX_MESSAGES}.`),
     },
   },
   search_sessions: {
-    description: 'Search sessions using keyword/regex plus time filters. Current MCP scanner searches session metadata and paths; full message search will be available after extractor integration.',
+    description: 'Full-text search over session messages, titles, workspace paths and file paths, newest first. Files over 10 MB are matched on metadata and their opening message only. "partial" is true if the time budget ran out before every candidate was checked; narrow the search with ide, time or workspacePath.',
     schema: {
-      query: z.string().optional().describe('Space-separated keyword terms. All terms must match.'),
-      regex: z.string().optional().describe('Regular expression to match against session metadata.'),
-      time: z.string().optional().describe('Time filter, e.g. "today", "yesterday", "this week", "recent 3 days", "2026/05/01 - 2026/05/07".'),
-      ide: z.string().optional().describe('Optional IDE id filter, e.g. cursor, claude, kiro, antigravity.'),
-      workspacePath: z.string().optional().describe('Optional workspace path filter.'),
-      limit: z.number().optional().describe('Maximum number of results. Default: 30.'),
+      query: z.string().optional().describe('Space-separated keywords, case-insensitive. Every keyword must appear somewhere in the session.'),
+      regex: z.string().optional().describe('Case-insensitive regular expression. Takes precedence over query.'),
+      time: z.string().optional().describe('Last-activity filter, e.g. "today", "yesterday", "this week", "recent 3 days", "2026/05/01 - 2026/05/07".'),
+      ide: z.enum(SUPPORTED_IDES).optional().describe('Only search this IDE.'),
+      workspacePath: z.string().optional().describe('Only sessions whose recorded workspace is this path, a parent of it, or inside it.'),
+      limit: z.number().int().min(1).max(MAX_PAGE_SIZE).optional().describe('Maximum number of results. Default: 30.'),
     },
   },
   generate_handoff_prompt: {
-    description: 'Generate a handoff prompt for a session. Supports "path" mode (file reference) and "fullText" mode (embedded conversation).',
+    description: 'Generate a handoff prompt for a session. The session is loaded by ID. "path" mode references the session file; "fullText" mode embeds the whole conversation, which can be very large.',
     schema: {
-      sessionId: z.string().describe('Session ID in format "ide:sessionId".'),
+      sessionId: z.string().min(1).describe(SESSION_ID_DESCRIPTION),
       mode: z.enum(['path', 'fullText']).describe('Handoff mode: "path" for file reference, "fullText" for embedded conversation.'),
       language: z.enum(['English', 'Traditional Chinese', 'Simplified Chinese', 'Japanese', 'Korean']).optional().describe('Language for the prompt (default: English).'),
-      filePath: z.string().optional().describe('Required for path mode: the session file path.'),
+      filePath: z.string().optional().describe('Path mode: use this file path instead of looking the session up.'),
       ide: z.string().optional().describe('IDE identifier (auto-detected from sessionId if not provided).'),
       messages: z.array(z.object({
         role: z.string(),
         content: z.string(),
         thought: z.string().optional(),
-      })).optional().describe('Required for fullText mode: the conversation messages.'),
+      })).optional().describe('fullText mode: use these messages instead of loading the session.'),
     },
   },
   export_session: {
-    description: 'Export a session to the .edo_tensei/ directory in the workspace.',
+    description: 'Export a session as Markdown to the .edo_tensei/ directory in the workspace. The session is loaded by ID.',
     schema: {
-      sessionId: z.string().describe('Session ID in format "ide:sessionId".'),
+      sessionId: z.string().min(1).describe(SESSION_ID_DESCRIPTION),
       targetWorkspace: z.string().optional().describe('Target workspace path (defaults to configured workspace root).'),
       sessionData: z.object({
         ide: z.string(),
@@ -162,7 +171,7 @@ export class EdoTenseiMCPServer {
   constructor(initialWorkspaceRoot?: string) {
     this.workspaceRoot = initialWorkspaceRoot;
     this.sessionTools = new SessionTools(initialWorkspaceRoot);
-    this.handoffTools = new HandoffTools(initialWorkspaceRoot);
+    this.handoffTools = new HandoffTools(initialWorkspaceRoot, this.sessionTools);
 
     this.server = new Server(
       { name: SERVER_NAME, version: SERVER_VERSION },
@@ -172,7 +181,6 @@ export class EdoTenseiMCPServer {
           prompts: {},
           resources: {},
           tools: {},
-          roots: { listChanged: true },
         },
       }
     );
@@ -207,7 +215,8 @@ export class EdoTenseiMCPServer {
       tools: Object.entries(TOOL_DEFS).map(([name, def]) => ({
         name,
         description: def.description,
-        inputSchema: zodToJsonSchema(def.schema || {}),
+        // `io: 'input'` keeps optional/default fields out of `required`.
+        inputSchema: z.toJSONSchema(z.object(def.schema), { io: 'input' }) as { type: 'object' },
       })),
     }));
 
@@ -255,15 +264,28 @@ export class EdoTenseiMCPServer {
 
   // ── Tool Handlers ────────────────────────────────────────────────────────────
 
-  private async handleToolCall(name: string, args: any): Promise<{ content: Array<{ type: 'text'; text: string }>; isError?: boolean }> {
-    Logger.info(`[Tool] ${name}`, args);
+  private async handleToolCall(name: string, rawArgs: unknown): Promise<{ content: Array<{ type: 'text'; text: string }>; isError?: boolean }> {
+    Logger.info(`[Tool] ${name}`, rawArgs);
+
+    let args: any = rawArgs ?? {};
+    if (Object.hasOwn(TOOL_DEFS, name)) {
+      const parsed = z.object(TOOL_DEFS[name as keyof typeof TOOL_DEFS].schema as z.ZodRawShape).safeParse(args);
+      if (!parsed.success) {
+        const problems = parsed.error.issues.map(i => `${i.path.join('.') || 'arguments'}: ${i.message}`).join('; ');
+        return {
+          content: [{ type: 'text', text: JSON.stringify(createInvalidParamsError(problems), null, 2) }],
+          isError: true,
+        };
+      }
+      args = parsed.data;
+    }
 
     try {
       let result: any;
 
       switch (name) {
         case 'scan_all_sessions':
-          result = await this.sessionTools.scanAllSessions();
+          result = await this.sessionTools.scanAllSessions(args);
           break;
 
         case 'scan_project_sessions':
@@ -461,38 +483,45 @@ Edo Tensei MCP Server enables AI agents to discover, read, and export AI chat se
 
 ## Session ID Format
 
-Sessions are identified using a composite ID: \`\${ide}:\${sessionId}\`
+Sessions are identified using a composite ID: \`\${ide}:\${sessionId}@\${hash}\`
 
-Examples:
-- \`cursor:abc123-def456\`
-- \`copilot:session_12345\`
-- \`claude:my-project-session\`
+The hash tells apart copies of the same session stored in different files. Pass IDs back exactly as returned. \`\${ide}:\${sessionId}\` also works and picks the newest match.
+
+Supported IDE ids: ${SUPPORTED_IDES.join(', ')}.
 
 ## Tools Reference
 
 ### Session Discovery
 
 **scan_all_sessions**
-- Returns all sessions from all supported IDEs
-- Sorted by capture time (newest first)
+- Lists sessions from all supported IDEs, newest first
+- Paged with \`limit\` (default ${DEFAULT_PAGE_SIZE}) and \`offset\`; \`total\` and \`byIde\` cover everything found
+- \`messageCount\` is null when a session was not parsed (file over 10 MB, or time budget exhausted)
 
 **scan_project_sessions**
 - Filters sessions by workspace/project path
 - Useful for finding context relevant to current project
+- Sessions without a recorded workspace (all Cowork sessions, some Antigravity and Kiro ones) are not included
 
 **list_ide_sources**
 - Lists all supported IDEs and their availability
 - Shows scan paths and session counts per IDE
 
+**search_sessions**
+- Full-text search over messages, titles, workspace paths and file paths
+- \`query\` (all keywords must match) or \`regex\`, plus \`time\`, \`ide\` and \`workspacePath\` filters
+- Files over 10 MB are matched on metadata and their opening message only
+
 ### Session Access
 
 **get_session**
-- Returns session metadata (no messages)
+- Returns session metadata and message count (no messages)
 - Use for checking if a session exists
 
 **get_session_messages**
-- Returns full conversation history
-- Optional \`maxMessages\` parameter for limiting results
+- Returns the most recent messages in chronological order (default ${DEFAULT_MAX_MESSAGES}, change with \`maxMessages\`)
+- \`totalMessages\` and \`truncated\` tell whether older messages were left out
+- \`notes\` reports known gaps, such as logs that are already shortened by the IDE
 
 ### Handoff Operations
 
@@ -500,6 +529,7 @@ Examples:
 - Mode \`path\`: Returns prompt with file path reference (token-efficient)
 - Mode \`fullText\`: Returns prompt with embedded conversation
 - Supports multiple languages
+- Loads the session by ID; \`filePath\` and \`messages\` are only needed to override it
 
 **export_session**
 - Saves session to \`.edo_tensei/\` directory
@@ -520,69 +550,10 @@ Examples:
 
 ## Safety Notes
 
-- Windsurf and Trae sessions are encrypted and cannot be read externally
-- For these IDEs, only \`fullText\` mode is supported (requires messages to be provided)
-- Large sessions (>15k tokens) will include a warning in generated prompts
+- Original session files are only read, never modified
+- Windsurf and Trae are not scanned because no reliable parser exists. To hand off such a session, pass its \`messages\` to \`generate_handoff_prompt\`
+- Check \`estimatedTokens\` before using a fullText prompt
+- Supported and tested on Windows
 `;
   }
-}
-
-// ── zodToJsonSchema helper ───────────────────────────────────────────────────
-
-function zodToJsonSchema(schema: any): any {
-  if (schema instanceof z.ZodObject) {
-    const shape = schema.shape;
-    const properties: Record<string, any> = {};
-    const required: string[] = [];
-
-    for (const [key, value] of Object.entries(shape)) {
-      const zodType = value as z.ZodTypeAny;
-      properties[key] = zodTypeToJsonSchema(zodType);
-
-      // Check if required
-      if (!(zodType instanceof z.ZodOptional) && !(zodType instanceof z.ZodDefault)) {
-        required.push(key);
-      }
-    }
-
-    return {
-      type: 'object',
-      properties,
-      required: required.length > 0 ? required : undefined,
-    };
-  }
-
-  return { type: 'object' };
-}
-
-function zodTypeToJsonSchema(type: z.ZodTypeAny): any {
-  if (type instanceof z.ZodString) {
-    return { type: 'string' };
-  }
-  if (type instanceof z.ZodNumber) {
-    return { type: 'number' };
-  }
-  if (type instanceof z.ZodBoolean) {
-    return { type: 'boolean' };
-  }
-  if (type instanceof z.ZodArray) {
-    return {
-      type: 'array',
-      items: zodTypeToJsonSchema(type.element),
-    };
-  }
-  if (type instanceof z.ZodObject) {
-    return zodToJsonSchema(type);
-  }
-  if (type instanceof z.ZodOptional) {
-    return zodTypeToJsonSchema(type.unwrap());
-  }
-  if (type instanceof z.ZodEnum) {
-    return {
-      type: 'string',
-      enum: type.options,
-    };
-  }
-
-  return { type: 'string' };
 }

@@ -25,10 +25,18 @@ export interface SessionSummary {
   title?: string;
   workspacePath?: string;
   capturedAt: string;
-  messageCount: number;
+  /** null when the transcript was not parsed for this listing (see `errorDetail`). */
+  messageCount: number | null;
   fileSizeBytes: number;
   rawPath?: string;
   status: 'success' | 'empty' | 'encrypted' | 'not_found' | 'unknown_format' | 'error';
+  errorDetail?: string;
+}
+
+export interface SearchResult extends SessionSummary {
+  score: number;
+  matchedFields: string[];
+  snippets: string[];
 }
 
 export interface IdeSourceInfo {

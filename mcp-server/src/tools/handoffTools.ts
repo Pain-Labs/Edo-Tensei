@@ -5,10 +5,11 @@
 import * as fs from 'fs/promises';
 import * as fsSync from 'fs';
 import * as path from 'path';
-import * as crypto from 'crypto';
 import { ErrorType, HandoffPromptResult, ExportResult, ToolResponse } from '../types.js';
-import { createSuccess, createError, createNotFoundError, createInvalidParamsError } from '../utils/ResponseFactory.js';
+import { createSuccess, createError, createInvalidParamsError } from '../utils/ResponseFactory.js';
 import { Logger } from '../utils/Logger.js';
+import type { CapturedSession } from '../../../src/core/extractors/types.js';
+import type { SessionTools } from './sessionTools.js';
 
 // IDE 讀取指引
 const IDE_READ_GUIDES: Record<string, string> = {
@@ -42,6 +43,11 @@ const IDE_READ_GUIDES: Record<string, string> = {
     'Format: JSONL',
     '- Each line has `type` and `payload`',
     '- Look for lines where `type` indicates a message or conversation turn',
+  ].join('\n'),
+  cowork: [
+    'Format: JSONL (audit.jsonl)',
+    '- Each line has `type` and `message.content` (a string or an array of `{type:"text",text}` / `{type:"thinking",thinking}` blocks)',
+    '- User messages may be repeated within 60 seconds; ignore the second copy',
   ].join('\n'),
   windsurf: [
     'Format: Binary (encrypted)',
@@ -184,7 +190,8 @@ const PROMPT_TEMPLATES: Record<string, Record<string, string>> = {
 export class HandoffTools {
   private workspaceRoot: string | undefined;
 
-  constructor(workspaceRoot?: string) {
+  /** @param sessionTools - loads the session by ID when the caller does not supply its content */
+  constructor(workspaceRoot?: string, private readonly sessionTools?: SessionTools) {
     this.workspaceRoot = workspaceRoot;
   }
 
@@ -204,7 +211,8 @@ export class HandoffTools {
     ide?: string;
   }): Promise<ToolResponse<HandoffPromptResult>> {
     try {
-      const { sessionId, mode, language = 'English', messages = [], filePath, ide = 'unknown' } = args;
+      const { sessionId, mode, language = 'English', ide = 'unknown' } = args;
+      let { messages, filePath } = args;
 
       if (!sessionId) {
         return createInvalidParamsError('sessionId is required');
@@ -214,31 +222,39 @@ export class HandoffTools {
         return createInvalidParamsError('mode must be "path" or "fullText"');
       }
 
+      // 呼叫端沒提供內容時，依 sessionId 從正式 extractor 載入
+      if (mode === 'path' ? !filePath : !messages) {
+        const loaded = await this.loadSession(sessionId, mode === 'fullText');
+        if (!loaded.success || !loaded.data) return loaded as ToolResponse<never>;
+        filePath ??= loaded.data.rawPath;
+        messages ??= loaded.data.messages;
+      }
+
       // 從 sessionId 解析 ide (如果沒有提供)
       const [parsedIde] = sessionId.split(':');
       const actualIde = ide !== 'unknown' ? ide : (parsedIde || 'unknown');
 
       // 估算 tokens (char count / 3.5)
       let estimatedTokens = 0;
-      for (const msg of messages) {
+      for (const msg of mode === 'fullText' ? messages ?? [] : []) {
         estimatedTokens += Math.round((msg.content?.length || 0) / 3.5);
         estimatedTokens += Math.round((msg.thought?.length || 0) / 3.5);
       }
 
       let prompt: string;
 
-      if (mode === 'path' && filePath) {
+      if (mode === 'path') {
         // Path mode
         const guide = IDE_READ_GUIDES[actualIde] || IDE_READ_GUIDES.copilot;
         const template = PROMPT_TEMPLATES.path[language] || PROMPT_TEMPLATES.path.English;
 
         prompt = template
           .replace('{ide}', () => actualIde)
-          .replace('{filePath}', () => filePath)
+          .replace('{filePath}', () => filePath!)
           .replace('{guide}', () => guide);
       } else {
         // Full text mode
-        const formattedMessages = this.formatMessages(messages, language);
+        const formattedMessages = this.formatMessages(messages ?? [], language);
         const template = PROMPT_TEMPLATES.fullText[language] || PROMPT_TEMPLATES.fullText.English;
 
         prompt = template
@@ -273,10 +289,24 @@ export class HandoffTools {
     };
   }): Promise<ToolResponse<ExportResult>> {
     try {
-      const { sessionId, targetWorkspace, sessionData } = args;
+      const { sessionId, targetWorkspace } = args;
+      let { sessionData } = args;
 
       if (!sessionId) {
         return createInvalidParamsError('sessionId is required');
+      }
+
+      // 解析 sessionId 取得 ide（會成為匯出路徑的一段，只接受單純的識別名稱）
+      const [ide] = sessionId.split(':');
+      if (!/^[a-z0-9_-]+$/i.test(ide)) {
+        return createInvalidParamsError('Invalid sessionId format. Expected: "ide:sessionId"');
+      }
+
+      if (!sessionData) {
+        const loaded = await this.loadSession(sessionId, true);
+        if (!loaded.success || !loaded.data) return loaded as ToolResponse<never>;
+        const { sourceIde, title, workspacePath: sessionWorkspace, capturedAt, messages } = loaded.data;
+        sessionData = { ide: sourceIde, title, workspacePath: sessionWorkspace, capturedAt, messages };
       }
 
       const workspacePath = targetWorkspace || this.workspaceRoot || sessionData?.workspacePath;
@@ -286,12 +316,6 @@ export class HandoffTools {
 
       if (!fsSync.existsSync(workspacePath)) {
         return createError(ErrorType.NOT_FOUND, `Target workspace does not exist: ${workspacePath}`);
-      }
-
-      // 解析 sessionId 取得 ide
-      const [ide] = sessionId.split(':');
-      if (!ide) {
-        return createInvalidParamsError('Invalid sessionId format');
       }
 
       // 建立匯出目錄: .edo_tensei/{ide}/{projectName}/
@@ -309,7 +333,7 @@ export class HandoffTools {
       const filePath = path.join(exportDir, fileName);
 
       // 建立匯出內容
-      const content = this.buildExportMarkdown(sessionData || { ide, capturedAt: now.toISOString(), messages: [] });
+      const content = this.buildExportMarkdown(sessionData);
 
       // 寫入檔案
       await fs.writeFile(filePath, content, 'utf-8');
@@ -328,6 +352,13 @@ export class HandoffTools {
   }
 
   // Helper methods
+
+  private async loadSession(sessionId: string, withMessages: boolean): Promise<ToolResponse<CapturedSession>> {
+    if (!this.sessionTools) {
+      return createInvalidParamsError('Session content is required: no session source is available to load it from');
+    }
+    return this.sessionTools.loadSession(sessionId, withMessages);
+  }
 
   private formatMessages(messages: Array<{ role: string; content: string; thought?: string }>, language: string): string {
     const roleLabels: Record<string, Record<string, string>> = {

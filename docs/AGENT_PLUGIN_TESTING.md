@@ -17,7 +17,7 @@ npm run test:unit
 - `plugin.json.version` 與 `package.json.version` 相同。
 - `skills/edo-tensei/SKILL.md` 能通過 Vally。
 - Skill 內所有相對 Markdown references 都存在於套件中。
-- 根目錄不存在 `mcp.json`；MCP enhancement 等 #92 與 #93 完成後另行加入。
+- 根目錄不存在 `mcp.json`；MCP enhancement 等 #93 完成後另行加入。
 
 ## Skill-only 驗收情境
 

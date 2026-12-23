@@ -4,9 +4,10 @@ The Model Context Protocol (MCP) server for Edo Tensei, enabling AI agents (Curs
 
 ## Features
 
-The MCP Server exposes 8 tools covering:
+The MCP Server exposes 9 tools covering:
 
 - **Session Discovery**: Scan sessions from all supported IDEs or specific projects
+- **Search**: Full-text search across session messages and metadata
 - **Session Access**: Retrieve session metadata and full conversation content
 - **Handoff Operations**: Generate handoff prompts (path/fullText modes) and export sessions
 - **Configuration**: Get client-specific MCP configuration instructions
@@ -22,33 +23,33 @@ The MCP Server exposes 8 tools covering:
 ## Installation
 
 ```bash
-cd mcp-server
 npm install
 ```
 
+Run this in the repository root. The server shares its session extractors with the VS Code extension (`src/core/extractors`), so it is built and tested from there.
+
 ## Build
-
-```bash
-npm run build
-```
-
-Or from the root directory:
 
 ```bash
 npm run build:mcp
 ```
 
+This writes a single self-contained file, `dist/mcp/index.js`.
+
 ## Start
 
 ```bash
-npm start -- --workspace-root /path/to/your/workspace
+node dist/mcp/index.js --workspace-root /path/to/your/workspace
 ```
 
 ## Development
 
 ```bash
-# Watch mode (auto-recompile)
-npm run watch
+# Watch mode (auto-rebuild)
+npm run build:mcp:watch
+
+# Tests, including an end-to-end run over stdio
+npm run test:mcp-server
 ```
 
 ## Configuring MCP Clients
@@ -68,22 +69,23 @@ Supported clients:
 
 | Tool | Description |
 |:---|:---|
-| `scan_all_sessions` | Scan all supported IDEs and return all accessible sessions |
-| `scan_project_sessions` | Scan sessions related to a specific workspace path |
-| `list_ide_sources` | List all supported IDE sources and their availability |
+| `scan_all_sessions` | List sessions from all supported IDEs, newest first (`limit`, `offset`) |
+| `scan_project_sessions` | List sessions recorded for a workspace path (`limit`, `offset`) |
+| `list_ide_sources` | List all supported IDE sources, their scan paths and session counts |
+| `search_sessions` | Full-text search by keywords or regex, with time, IDE and workspace filters |
 
 ### Session Access
 
 | Tool | Description |
 |:---|:---|
-| `get_session` | Get detailed information about a specific session |
-| `get_session_messages` | Get full conversation messages for a session |
+| `get_session` | Get metadata and the message count of a session |
+| `get_session_messages` | Get the most recent messages of a session (`maxMessages`, default 200) |
 
 ### Handoff Operations
 
 | Tool | Description |
 |:---|:---|
-| `generate_handoff_prompt` | Generate handoff prompt (path or fullText mode) |
+| `generate_handoff_prompt` | Generate handoff prompt from a session ID (path or fullText mode) |
 | `export_session` | Export session to `.edo_tensei/` directory |
 
 ### Configuration
@@ -92,14 +94,23 @@ Supported clients:
 |:---|:---|
 | `get_mcp_config` | Get MCP client configuration for various AI clients |
 
+## Supported Sources
+
+GitHub Copilot, Cursor, Antigravity, Kiro, Claude Code, Claude Cowork and Codex CLI. Supported and tested on Windows.
+
+Session files are only read, never modified. Known limits:
+
+- Files over 10 MB are not parsed while listing or searching: `messageCount` is `null`, and only their metadata and opening message are searched. Reading one by ID still works.
+- Listing and searching stop parsing after 25 seconds. `search_sessions` then returns `partial: true`.
+- Antigravity logs may already be shortened by the IDE; `get_session_messages` says so in `notes`.
+- Cowork sessions have no recorded workspace, so workspace filters never return them.
+- Windsurf and Trae are not scanned because no reliable parser exists.
+
 ## Session ID Format
 
-Sessions are identified using a composite ID: `${ide}:${sessionId}`
+Sessions are identified using a composite ID: `${ide}:${sessionId}@${hash}`, for example `cursor:abc123-def456@1f2e3d4c`.
 
-Examples:
-- `cursor:abc123-def456`
-- `copilot:session_12345`
-- `claude:my-project-session`
+The hash tells apart copies of the same session stored in different files. `${ide}:${sessionId}` also works and picks the newest match.
 
 ## License
 

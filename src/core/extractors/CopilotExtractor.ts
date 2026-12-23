@@ -21,8 +21,8 @@ import * as fsSync from 'fs';
 import * as readline from 'readline';
 import * as path from 'path';
 import * as os from 'os';
-import * as vscode from 'vscode';
 import { CapturedSession, ChatMessage, IChatExtractor } from './types';
+import { getExtractorSetting } from './extractorSettings';
 
 // ─── Copilot JSON Schema Types ─────────────────────────────────────────────────
 
@@ -136,10 +136,12 @@ export class CopilotExtractor implements IChatExtractor {
     return this.getVSCodeUserDirs().map(d => path.join(d, 'workspaceStorage'));
   }
 
+  getDefaultScanPaths(): string[] {
+    return [...this.getBaseDirs(), ...this.getWorkspaceStorageDirs()];
+  }
+
   private isLazyEnabled(): boolean {
-    try {
-      return vscode.workspace.getConfiguration('edoTensei').get<boolean>('lazyLoadMessages', true);
-    } catch { return true; }
+    return getExtractorSetting('lazyLoadMessages', true);
   }
 
   private async safeStat(p: string): Promise<import('fs').Stats | undefined> {

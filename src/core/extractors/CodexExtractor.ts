@@ -20,6 +20,10 @@ export class CodexExtractor implements IChatExtractor {
     return path.join(this.getBaseDir(), 'sessions');
   }
 
+  getDefaultScanPaths(): string[] {
+    return [this.getSessionsDir()];
+  }
+
   async extract(workspacePath?: string, customScanPaths: string[] = []): Promise<CapturedSession> {
     const sessions = await this.extractAll(workspacePath, customScanPaths);
     return sessions.length > 0

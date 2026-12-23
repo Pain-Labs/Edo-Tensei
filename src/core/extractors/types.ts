@@ -33,6 +33,8 @@ export interface CapturedSession {
 export interface IChatExtractor {
   readonly ideId: CapturedSession['sourceIde'];
   readonly supportsPagedExtraction?: boolean;
+  /** 此 IDE 在目前平台上的預設掃描路徑（不保證存在）。 */
+  getDefaultScanPaths?(): string[];
   /** 嘗試從本地儲存讀取最新的 Chat Session。
    * @param workspacePath - 目前開啟的 workspace 資料夾路徑（部分 IDE 需要此資訊定位對應紀錄）
    * @param customScanPaths - 自訂掃描路徑清單

@@ -22,8 +22,8 @@ import * as fsSync from 'fs';
 import * as readline from 'readline';
 import * as path from 'path';
 import * as os from 'os';
-import * as vscode from 'vscode';
 import { CapturedSession, ChatMessage, IChatExtractor } from './types';
+import { getExtractorSetting } from './extractorSettings';
 
 interface CursorJsonlLine {
   role: 'user' | 'assistant';
@@ -54,12 +54,12 @@ export class CursorExtractor implements IChatExtractor {
     return path.join(os.homedir(), '.cursor', 'projects');
   }
 
+  getDefaultScanPaths(): string[] {
+    return [this.getProjectsDir()];
+  }
+
   private isLazyEnabled(): boolean {
-    try {
-      return vscode.workspace.getConfiguration('edoTensei').get<boolean>('lazyLoadMessages', true);
-    } catch {
-      return true;
-    }
+    return getExtractorSetting('lazyLoadMessages', true);
   }
 
   /**

@@ -135,4 +135,14 @@ describe('SessionSearchEngine', () => {
     expect(engine.search(sessions, { workspacePath: '/work/foo' }).map(m => m.session.sessionId).sort()).toEqual(['foo', 'nested'])
     expect(engine.search(sessions, { workspacePath: '/work/foo/' }).map(m => m.session.sessionId).sort()).toEqual(['foo', 'nested'])
   })
+
+  it('matches Cursor sessions, which only record a slug of the workspace path', () => {
+    const engine = new SessionSearchEngine()
+    const sessions = [
+      session({ sessionId: 'same', sourceIde: 'cursor', workspacePath: 'C:\\Users\\dev\\.cursor\\projects\\c-Work-demo-app' }),
+      session({ sessionId: 'other', sourceIde: 'cursor', workspacePath: 'C:\\Users\\dev\\.cursor\\projects\\c-Work-demo-app-two' }),
+    ]
+
+    expect(engine.search(sessions, { workspacePath: 'C:\\Work\\demo_app' }).map(m => m.session.sessionId)).toEqual(['same'])
+  })
 })

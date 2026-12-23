@@ -16,7 +16,7 @@ describe('HandoffTools.generateHandoffPrompt - $-pattern safety', () => {
     });
 
     expect(result.success).toBe(true);
-    if (result.success) {
+    if (result.success && result.data) {
       expect(result.data.prompt).toContain('C:/some$$path/c$/session.json');
       expect(result.data.prompt).not.toContain('{filePath}');
     }
@@ -31,7 +31,7 @@ describe('HandoffTools.generateHandoffPrompt - $-pattern safety', () => {
     });
 
     expect(result.success).toBe(true);
-    if (result.success) {
+    if (result.success && result.data) {
       expect(result.data.prompt).toContain('price is $&5 for the item');
       expect(result.data.prompt).not.toContain('{messages}');
     }

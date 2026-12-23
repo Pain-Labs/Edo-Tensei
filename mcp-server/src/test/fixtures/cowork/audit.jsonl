@@ -1,0 +1,2 @@
+{"type":"user","_audit_timestamp":"2026-01-01T00:00:00.000Z","message":{"role":"user","content":"Why does the cowork parser drop the last line?"}}
+{"type":"assistant","_audit_timestamp":"2026-01-01T00:00:05.000Z","message":{"role":"assistant","content":[{"type":"text","text":"The cowork reader stops before the final newline; flushing the buffer fixes it."}]}}

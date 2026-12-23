@@ -4,13 +4,8 @@ import * as path from 'path';
 import * as os from 'os';
 import { I18n } from '../i18n';
 import { CapturedSession, IChatExtractor } from './extractors/types';
-import { CopilotExtractor } from './extractors/CopilotExtractor';
-import { CursorExtractor } from './extractors/CursorExtractor';
-import { AntigravityExtractor } from './extractors/AntigravityExtractor';
-import { KiroExtractor } from './extractors/KiroExtractor';
-import { ClaudeExtractor } from './extractors/ClaudeExtractor';
-import { CodexExtractor } from './extractors/CodexExtractor';
-import { CoworkExtractor } from './extractors/CoworkExtractor';
+import { createSupportedExtractors } from './extractors/supportedExtractors';
+import { setExtractorSettingsReader } from './extractors/extractorSettings';
 import { SessionSearchEngine, SessionSearchMatch, SessionSearchQuery } from './SessionSearchEngine';
 import { getAntigravityBrainDirsSync } from './extractors/antigravityPaths';
 
@@ -29,19 +24,8 @@ export class SessionHandoffService {
     private bgLoadGen = new Map<CapturedSession['sourceIde'], number>();
 
     constructor(private readonly context: vscode.ExtensionContext) {
-        this.extractors = [
-            new CopilotExtractor(),
-            new CursorExtractor(),
-            new AntigravityExtractor(),
-            new KiroExtractor(),
-            new ClaudeExtractor(),
-            new CoworkExtractor(),
-            new CodexExtractor(),
-            // [TODO] Windsurf extraction is intentionally disabled until a reliable parser exists.
-            // new WindsurfExtractor(),
-            // [TODO] Trae extraction is intentionally disabled until a reliable parser exists.
-            // new TraeExtractor(),
-        ];
+        setExtractorSettingsReader(key => vscode.workspace.getConfiguration('edoTensei').get(key));
+        this.extractors = createSupportedExtractors();
     }
 
     /** Releases the onDidUpdateSessions EventEmitter's internal listeners. */

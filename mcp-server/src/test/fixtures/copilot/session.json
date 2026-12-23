@@ -1,0 +1,139 @@
+{
+ "version": 3,
+ "requesterUsername": "sample requesterUsername 1",
+ "requesterAvatarIconUri": {
+  "$mid": 1,
+  "path": "sample path 2",
+  "scheme": "sample scheme 3",
+  "authority": "sample authority 4",
+  "query": "sample query 5"
+ },
+ "responderUsername": "GitHub Copilot",
+ "responderAvatarIconUri": {
+  "id": "00000000-0000-4000-8000-000000000001"
+ },
+ "initialLocation": "sample initialLocation 6",
+ "requests": [
+  {
+   "requestId": "00000000-0000-4000-8000-000000000002",
+   "message": {
+    "parts": [
+     {
+      "range": {
+       "start": 0,
+       "endExclusive": 1
+      },
+      "editorRange": {
+       "startLineNumber": 1,
+       "startColumn": 1,
+       "endLineNumber": 1,
+       "endColumn": 1
+      },
+      "text": "Why does the copilot parser drop the last line?",
+      "kind": "text"
+     }
+    ],
+    "text": "Why does the copilot parser drop the last line?"
+   },
+   "variableData": {
+    "variables": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "sample name 9",
+      "value": {
+       "uri": {
+        "$mid": 1,
+        "fsPath": "sample fsPath 10",
+        "_sep": 1,
+        "external": "sample external 11",
+        "path": "sample path 12",
+        "scheme": "sample scheme 13"
+       },
+       "range": {
+        "startLineNumber": 1,
+        "startColumn": 1,
+        "endLineNumber": 1,
+        "endColumn": 1
+       }
+      },
+      "isFile": true,
+      "modelDescription": "sample modelDescription 14"
+     }
+    ]
+   },
+   "response": [
+    {
+     "value": "The copilot reader stops before the final newline; flushing the buffer fixes it.",
+     "supportThemeIcons": false,
+     "supportHtml": false,
+     "baseUri": {
+      "$mid": 1,
+      "path": "sample path 16",
+      "scheme": "sample scheme 17"
+     }
+    }
+   ],
+   "responseId": "00000000-0000-4000-8000-000000000004",
+   "isCanceled": true,
+   "agent": {
+    "extensionId": {
+     "value": "sample value 18",
+     "_lower": "sample _lower 19"
+    },
+    "publisherDisplayName": "sample publisherDisplayName 20",
+    "extensionPublisherId": "00000000-0000-4000-8000-000000000005",
+    "extensionDisplayName": "sample extensionDisplayName 21",
+    "id": "00000000-0000-4000-8000-000000000006",
+    "description": "sample description 22",
+    "when": "sample when 23",
+    "metadata": {
+     "themeIcon": {
+      "id": "00000000-0000-4000-8000-000000000001"
+     },
+     "hasFollowups": false,
+     "supportIssueReporting": false,
+     "welcomeMessageContent": {
+      "icon": {
+       "id": "00000000-0000-4000-8000-000000000007"
+      },
+      "title": "sample title 24",
+      "message": {
+       "value": "sample value 25",
+       "supportThemeIcons": false,
+       "supportHtml": false,
+       "uris": {}
+      }
+     }
+    },
+    "name": "GitHubCopilot",
+    "fullName": "sample fullName 26",
+    "isDefault": true,
+    "locations": [
+     "sample locations 27"
+    ],
+    "slashCommands": [],
+    "disambiguation": []
+   },
+   "contentReferences": [
+    {
+     "kind": "reference",
+     "reference": {
+      "$mid": 1,
+      "fsPath": "sample fsPath 28",
+      "_sep": 1,
+      "external": "sample external 29",
+      "path": "sample path 30",
+      "scheme": "sample scheme 31",
+      "authority": "sample authority 32"
+     }
+    }
+   ],
+   "codeCitations": [],
+   "timestamp": 1767225600000
+  }
+ ],
+ "sessionId": "00000000-0000-4000-8000-000000000008",
+ "creationDate": 1767225600000,
+ "isImported": false,
+ "lastMessageDate": 1767225600000
+}

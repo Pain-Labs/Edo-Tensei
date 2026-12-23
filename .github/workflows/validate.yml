@@ -64,6 +64,9 @@ jobs:
       - name: Run tests with coverage
         run: npm run test:coverage
 
+      - name: Run MCP server tests
+        run: npm run test:mcp-server
+
       - name: Package extension
         run: npx @vscode/vsce package --out edo-tensei.vsix
 

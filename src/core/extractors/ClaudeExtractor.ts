@@ -3,8 +3,8 @@ import * as fsSync from 'fs';
 import * as readline from 'readline';
 import * as path from 'path';
 import * as os from 'os';
-import * as vscode from 'vscode';
 import { CapturedSession, ChatMessage, IChatExtractor } from './types';
+import { getExtractorSetting } from './extractorSettings';
 
 type ClaudeContentItem = {
   type?: string;
@@ -39,25 +39,20 @@ export class ClaudeExtractor implements IChatExtractor {
     const defaultPath = path.join(os.homedir(), '.claude', 'projects');
     const paths = [defaultPath];
 
-    try {
-      const customConfig = vscode.workspace.getConfiguration('edoTensei').get<Record<string, string[]>>('customScanPaths') || {};
-      const custom = customConfig[this.ideId];
-      if (Array.isArray(custom)) {
-        paths.push(...custom);
-      }
-    } catch (e) {
-      // Configuration might not be available during testing
+    const custom = getExtractorSetting<Record<string, string[]>>('customScanPaths', {})[this.ideId];
+    if (Array.isArray(custom)) {
+      paths.push(...custom);
     }
 
     return paths;
   }
 
+  getDefaultScanPaths(): string[] {
+    return this.getScanPaths();
+  }
+
   private isLazyEnabled(): boolean {
-    try {
-      return vscode.workspace.getConfiguration('edoTensei').get<boolean>('lazyLoadMessages', true);
-    } catch {
-      return true;
-    }
+    return getExtractorSetting('lazyLoadMessages', true);
   }
 
   async extract(workspacePath?: string): Promise<CapturedSession> {

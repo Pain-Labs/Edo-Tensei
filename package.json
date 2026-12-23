@@ -2,7 +2,7 @@
   "name": "edo-tensei",
   "displayName": "Edo Tensei - Cross-IDE AI Session Handoff",
   "description": "%extension.description%",
-  "version": "1.9.2",
+  "version": "1.9.3",
   "publisher": "Pain-Labs",
   "icon": "docs/assets/edo_tensei_logo_128.png",
   "license": "MIT",
@@ -327,11 +327,11 @@
     "test:ui:demo": "node src/test/ui/write-demo-settings.cjs && tsc -p tsconfig.test.ui.json && node -e \"const fs=require('fs');const p=require('path').join(require('os').tmpdir(),'test-resources','settings');if(fs.existsSync(p))fs.rmSync(p,{recursive:true,force:true})\" && extest setup-and-run \"out/test/ui/**/*.visual.js\" -e \".vscode-test/extensions\" -c 1.96.0 -o \"test-results/demo-code-settings.generated.json\"",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json && tsc -p mcp-server/tsconfig.json",
     "vscode:prepublish": "npm run build:ext && npm run build:mcp",
     "build:ext": "esbuild src/extension.ts --bundle --minify --platform=node --target=node18 --format=cjs --outfile=dist/extension.js --external:vscode",
-    "build:mcp": "esbuild mcp-server/src/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=dist/mcp/index.js --external:vscode",
-    "build:mcp:watch": "esbuild mcp-server/src/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=dist/mcp/index.js --external:vscode --watch",
+    "build:mcp": "esbuild mcp-server/src/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=dist/mcp/index.js",
+    "build:mcp:watch": "esbuild mcp-server/src/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=dist/mcp/index.js --watch",
     "watch": "esbuild src/extension.ts --bundle --platform=node --target=node18 --format=cjs --outfile=dist/extension.js --external:vscode --watch"
   },
   "dependencies": {

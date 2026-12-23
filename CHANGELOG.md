@@ -2,6 +2,20 @@
 
 All notable changes to the "Edo Tensei" extension will be documented in this file.
 
+## [1.9.3] - MCP Server on Production Extractors (pre-release) - 2026-12-23
+
+- **feat(mcp-server):** read sessions through the same extractors as the extension, so `get_session_messages`, message counts, titles and workspaces are real instead of placeholders; Claude Cowork is now included (#92)
+- **feat(mcp-server):** `search_sessions` searches message text, and rejects an invalid regex or time filter instead of ignoring it (#92)
+- **feat(mcp-server):** `generate_handoff_prompt` and `export_session` load the session by ID instead of producing empty output when no content is passed (#92)
+- **feat(mcp-server):** page scan results with `limit`/`offset` (default 50); `get_session_messages` returns the most recent 200 messages by default and reports truncation (#92)
+- **change(mcp-server):** session IDs end with a short hash so copies of one session can be told apart; `ide:sessionId` still resolves to the newest match (#92)
+- **change(mcp-server):** Windsurf and Trae are no longer listed as sources, because no reliable parser exists (#92)
+- **fix(mcp-server):** publish tool parameters in the tool schemas, which were empty, and validate arguments against them (#92)
+- **fix(SessionSearchEngine):** workspace filters now find Cursor sessions, which only record a folder slug (#92)
+- **perf(KiroExtractor):** index execution files once instead of re-reading all of them for every reply (#92)
+- **refactor(extractors):** remove the `vscode` dependency; the extension supplies the settings (#92)
+- **test(mcp-server):** add de-identified fixtures for all seven IDEs and stdio protocol tests, and run them in CI (#92)
+
 ## [1.9.2] - Session Parsing & Search Fixes (pre-release) - 2026-12-23
 
 - **fix(extractors):** one malformed record no longer aborts a whole scan or parse: Kiro execution graph (#118) and legacy `.chat` (#85), Copilot `requests[]` (#84), Cowork metadata (#111, #116), Antigravity (#110), Claude (#109) and a Trae file that disappears mid-scan (#108)

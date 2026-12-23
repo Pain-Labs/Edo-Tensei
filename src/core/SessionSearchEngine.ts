@@ -34,7 +34,7 @@ export class SessionSearchEngine {
     for (const session of sessions) {
       if (!TimeFilter.contains(timeRange, session.capturedAt)) continue;
       if (query.ide && session.sourceIde !== query.ide) continue;
-      if (workspace && !this.matchesWorkspace(session, workspace)) continue;
+      if (workspace && !this.matchesWorkspace(session, workspace, query.workspacePath!)) continue;
 
       const match = this.scoreSession(session, terms, regex, query.includeMessages !== false);
       if (match.score > 0 || !hasFilter) {
@@ -132,8 +132,12 @@ export class SessionSearchEngine {
     return { session, score, matchedFields, snippets };
   }
 
-  private matchesWorkspace(session: CapturedSession, workspace: string): boolean {
+  private matchesWorkspace(session: CapturedSession, workspace: string, requestedPath: string): boolean {
     if (!session.workspacePath) return false;
+    // Cursor only records its own project folder, whose name is a slug of the workspace path.
+    if (session.sourceIde === 'cursor' && this.toSlug(path.basename(session.workspacePath)) === this.toSlug(requestedPath)) {
+      return true;
+    }
     const sessionWs = this.normalizePath(session.workspacePath);
     return this.isSameOrNested(sessionWs, workspace) || this.isSameOrNested(workspace, sessionWs);
   }
@@ -143,6 +147,10 @@ export class SessionSearchEngine {
     if (parent === child) return true;
     const prefix = parent.endsWith('/') ? parent : `${parent}/`;
     return child.startsWith(prefix);
+  }
+
+  private toSlug(value: string): string {
+    return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
   }
 
   private normalizePath(value: string): string {

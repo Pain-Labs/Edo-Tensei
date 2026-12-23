@@ -130,6 +130,18 @@ describe('KiroExtractor.parseLegacyKiroChat', () => {
   it('returns empty array for malformed JSON', () => {
     expect(extractor().parseLegacyKiroChat('not-json')).toHaveLength(0)
   })
+
+  it('skips a null chat entry instead of losing the whole parse', () => {
+    const raw = JSON.stringify({
+      chat: [
+        null,
+        { role: 'human', content: 'Still parses' },
+      ],
+    })
+    const messages = extractor().parseLegacyKiroChat(raw)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toMatchObject({ role: 'user', content: 'Still parses' })
+  })
 })
 
 // ── parseWorkspaceSessionJson ─────────────────────────────────────────────────
@@ -267,5 +279,26 @@ describe('KiroExtractor.parseFirstUserMessageFromWsSession', () => {
     const { firstMsg, workspaceDirectory } = extractor().parseFirstUserMessageFromWsSession(raw)
     expect(workspaceDirectory).toBe('/home/user/project')
     expect(firstMsg).toMatchObject({ role: 'user', content: 'Fix the test' })
+  })
+})
+
+// ── parseGraphMessages ────────────────────────────────────────────────────────
+
+describe('KiroExtractor.parseGraphMessages', () => {
+  it('skips null messages and null entries instead of throwing', () => {
+    const messages = extractor().parseGraphMessages([
+      null,
+      {
+        role: 'bot',
+        entries: [
+          null,
+          { type: 'text', text: 'Hello from the graph' },
+          { type: 'toolUse', name: 'readFile', input: { path: 'a.ts' } },
+        ],
+      },
+    ])
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toMatchObject({ role: 'assistant', content: 'Hello from the graph' })
+    expect(messages[0].toolCalls).toHaveLength(1)
   })
 })

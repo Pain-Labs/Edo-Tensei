@@ -298,6 +298,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
     const sessionService = new SessionHandoffService(context);
     const sessionHandoffProvider = new SessionHandoffProvider(sessionService);
+    context.subscriptions.push(sessionHandoffProvider, sessionService);
     let isScanning = false; // Throttle guard: prevents duplicate scan from rapid button clicks
 
     const sessionPreviewKeyToId = new Map<string, string>();
@@ -466,9 +467,12 @@ export async function activate(context: vscode.ExtensionContext) {
                     () => {
                         if (sessionService.isScanningIde(item.ideId)) {
                             // Another click already started the scan — just wait for it to finish.
+                            // Keyed on isScanningIde (not isIdeScanned) so a failed scan still
+                            // resolves this wait and disposes the subscription instead of hanging
+                            // forever, since scanSingleIde() does not mark an IDE as scanned on error.
                             return new Promise<void>(resolve => {
                                 const sub = sessionService.onDidUpdateSessions(() => {
-                                    if (sessionService.isIdeScanned(item.ideId)) {
+                                    if (!sessionService.isScanningIde(item.ideId)) {
                                         sub.dispose();
                                         resolve();
                                     }

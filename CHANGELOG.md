@@ -2,6 +2,20 @@
 
 All notable changes to the "Edo Tensei" extension will be documented in this file.
 
+## [1.9.2] - Session Parsing & Search Fixes (pre-release) - 2026-12-23
+
+- **fix(extractors):** one malformed record no longer aborts a whole scan or parse: Kiro execution graph (#118) and legacy `.chat` (#85), Copilot `requests[]` (#84), Cowork metadata (#111, #116), Antigravity (#110), Claude (#109) and a Trae file that disappears mid-scan (#108)
+- **fix(CodexExtractor, CursorExtractor):** list each session once when a custom scan path overlaps the default folder (#113, #114)
+- **fix(WindsurfExtractor):** `extract()` honours `customScanPaths` (#83)
+- **fix(SessionSearchEngine):** the workspace filter matches on folder boundaries, so `foo` no longer matches `foobar` (#117)
+- **fix(PathInference):** folder names that merely start with `..` are treated as inside the workspace (#119)
+- **fix(TimeFilter, mcp-server):** reject impossible dates such as `2026-02-31` instead of rolling them over (#112)
+- **fix(mcp-server):** start normally when the saved state file has an unexpected shape (#115)
+- **fix(mcp-server):** keep `$` sequences in session text intact in handoff prompts (#82)
+- **fix(extension):** searching an IDE no longer hangs when a scan already in progress fails (#106)
+- **fix(extension):** release event emitters on deactivation (#105)
+- **chore(deps):** refresh vulnerable dependencies in the lockfile, superseding the `fast-uri` bump in #103
+
 ## [1.9.1] - Skill-only Agent Plugin (pre-release) - 2026-08-28
 
 - **feat(agent-plugin):** add an Agent Plugins 1.0 manifest for Skill-only installation on Windows

@@ -14,7 +14,7 @@
 | 單元測試（明確子集） | `npm run test:unit` | 與上面相同的 Vitest 執行，但明確限定範圍為 `src/test/core src/test/copilot src/test/security src/test/ui src/test/config` — 目前涵蓋的檔案與 `npm test` 相同，因為這些是唯一存在的單元測試目錄；但如果新增了一個頂層的 `src/test/<area>` 目錄、且不該被隱含掃入，就應該擴充這個指令的範圍 |
 | 覆蓋率 | `npm run test:coverage` | `vitest run --coverage`（v8 provider）。覆蓋率門檻（90% 陳述式/函式/程式碼行，80% 分支）僅針對 4 個特定檔案強制執行：`CodexExtractor.ts`、`PathInference.ts`、`SessionSearchEngine.ts`、`TimeFilter.ts` — 並非整個 repo 都套用 |
 | 監看模式 | `npm run test:watch` | 以監看模式執行 `vitest`，供本機開發使用 |
-| UI / E2E 測試 | `npm run test:ui` | 使用真實的 VS Code（釘選在 `1.96.0`）＋ Selenium（`vscode-extension-tester`）端到端驅動已封裝的擴充功能。透過 `tsconfig.test.ui.json` 編譯 `src/test/ui/**/*.ts`，再執行 `extest setup-and-run "out/test/ui/**/*.ui.test.js"` |
+| UI / E2E 測試 | `npm run test:ui` | 使用真實的 VS Code（釘選在 `1.96.0`）＋ Selenium（`vscode-extension-tester`）端到端驅動已封裝的擴充功能。透過 `tsconfig.test.ui.json` 編譯 `src/test/ui/**/*.ts`，再由 `run-ui-tests.mjs` 以暫存家目錄（每種 IDE 各一段合成對話）執行所有 `*.ui.test.js`。可在 `--` 後加上其他 `extest` 選項，例如 `npm run test:ui -- -s D:/ui-cache` |
 | 僅設定 UI 測試環境 | `npm run test:ui:setup` | `extest setup-tests -c 1.96.0` — 下載／準備 VS Code + ChromeDriver 配對，但不執行任何測試 |
 | UI 展示／錄製執行 | `npm run test:ui:demo` | 寫入展示用設定（`write-demo-settings.cjs`），編譯與上面相同的 `tsconfig.test.ui.json` 原始檔，接著只執行 `*.visual.js` 檔案（目前是 `sidebar-demo.visual.ts`），並將 JSON 報告寫入 `test-results/demo-code-settings.generated.json`。這是用來產生展示畫面的錄製走查，不是正確性測試 — 詳見下方該檔案自身的說明 |
 | mcp-server 單元測試 | `npm run test:mcp-server` | `vitest run --config mcp-server/vitest.config.ts` — 一份獨立的 Vitest 設定，範圍限定在 `mcp-server/src/test/**`，因為 `mcp-server` 不在根目錄設定檔的 `include` 範圍內，也不需要根目錄的 `vscode` mock alias（它是一個純 Node 行程，不是 extension-host 程式碼） |
@@ -35,7 +35,7 @@
 所有 18 個與測試相關的檔案都位於 `src/test/` 底下，另外還有 2 個位於 `mcp-server/src/test/`：
 
 - **16 個檔案**是由 Vitest 執行的一般 `*.test.ts` 單元測試（`src/test/config/`、`src/test/copilot/`、`src/test/core/`、`src/test/security/`，以及 `src/test/ui/` 中的一個）。
-- **1 個檔案**是真正的 `*.ui.test.ts` E2E 套件（`src/test/ui/sidebar.ui.test.ts`），只透過 `extest`/`test:ui` 執行，Vitest 完全不會執行它（被 `vitest.config.ts` 的 `exclude: ['src/test/**/*.ui.test.ts']` 排除）。
+- **2 個檔案**是真正的 `*.ui.test.ts` E2E 套件（`src/test/ui/` 的 `sidebar.ui.test.ts` 與 `sessions.ui.test.ts`），只透過 `extest`/`test:ui` 執行，Vitest 不會執行它們（被 `vitest.config.ts` 的 `exclude: ['src/test/**/*.ui.test.ts']` 排除）。
 - **1 個檔案**，`src/test/ui/SessionHandoffProvider.test.ts`，儘管它與 E2E 測試同樣位於 `ui/` 目錄底下，卻是一般的 Vitest 單元測試 — 決定它被 Vitest 而非 `extest` 執行的關鍵，是它的 `.test.ts`（而非 `.ui.test.ts`）副檔名。不要假設 `src/test/ui/` 底下的一切都是 E2E 測試；重點在於副檔名，不是資料夾。
 
 另外還有兩個檔案位於 `src/test/ui/`，但既不是單元測試也不是 E2E 測試 — 它們是共用的輔助程式碼，
@@ -99,11 +99,11 @@ PR #70（webview 監聽器）與 PR #74（QuickPick dispose）的歷史紀錄。
 
 | 檔案 | 涵蓋內容 |
 |---|---|
-| `sidebar.ui.test.ts` | 本 repo 唯一真正的 E2E 套件（`describe('Edo Tensei sidebar', ...)`），開啟工作台並斷言：Edo Tensei 的 activity-bar 按鈕存在、名為「Edo Tensei」的側邊欄區塊會開啟、在任何掃描發生之前至少有一個 IDE 父列可見，以及所有六個已知的 IDE（`Claude`、`Copilot`、`Cursor`、`Antigravity`、`Kiro`、`Codex`）都以樹狀項目的形式出現 |
+| `sessions.ui.test.ts` | 使用者對 session 的操作，並驗證結果：每種 IDE 都列出其 session、可開啟完整對話、交接／參考／上下文提示與原始路徑會進入剪貼簿（剪貼簿會被覆寫）、匯出會寫入對話、搜尋可找到訊息文字、重新整理會找到新的 session |
+| `sidebar.ui.test.ts` | 開啟工作台並斷言：Edo Tensei 的 activity-bar 按鈕存在、名為「Edo Tensei」的側邊欄區塊會開啟、在任何掃描發生之前至少有一個 IDE 父列可見，以及所有六個已知的 IDE（`Claude`、`Copilot`、`Cursor`、`Antigravity`、`Kiro`、`Codex`）都以樹狀項目的形式出現 |
 
-這比同系列的其他專案的 E2E 覆蓋範圍小得多 — 恰好只有一個 `.ui.test.ts` 檔案，而且它不會像
-PromptManager 的 UI 套件那樣針對每個測試檔案開啟專案專屬的暫存 workspace；它只是等待預設的工作台，
-並檢查側邊欄／樹狀結構是否正確渲染。
+`run-ui-tests.mjs` 使用 `mcp-server/src/test/fixtureHome.ts` 建立 session，將家目錄與 AppData
+變數指向該處；若任何 session 檔案遭到變更，該次執行即失敗。不會讀取您自己的 session。
 
 ## `vscode` 模擬慣例
 
@@ -141,8 +141,7 @@ VS Code 使用者設定，因此共用快取的慣例依然成立。
   最初促成幫這個套件補上測試基礎設施的那兩個修正 — `mcp-server/` 的其他大部分內容
   （session 掃描、handoff prompt 產生、resource/prompt 處理常式）目前都還沒有測試覆蓋。
 - **UI 測試天生比單元測試更慢、更容易不穩定（flaky）**，原因與其他同系列專案文件中記載的相同 —
-  它們透過合成的 Selenium 輸入來驅動真實的 Electron 應用程式。目前只有一個 `.ui.test.ts` 檔案
-  存在，所以這個風險面很小，但仍應把任何 UI 測試失敗視為需要調查的訊號，而不是自動當作真正的
+  它們透過合成的 Selenium 輸入來驅動真實的 Electron 應用程式。應把任何 UI 測試失敗視為需要調查的訊號，而不是自動當作真正的
   回歸問題。
 - **在 `src/test/` 底下，找不到任何不穩定測試（flaky-test）標記、重試邏輯，或「已知問題」／
   workaround 註解** — 針對整個 repo、對每個測試檔案執行

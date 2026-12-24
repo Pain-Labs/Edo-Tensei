@@ -15,6 +15,7 @@ All notable changes to the "Edo Tensei" extension will be documented in this fil
 - **perf(KiroExtractor):** index execution files once instead of re-reading all of them for every reply (#92)
 - **refactor(extractors):** remove the `vscode` dependency; the extension supplies the settings (#92)
 - **test(mcp-server):** add de-identified fixtures for all seven IDEs and stdio protocol tests, and run them in CI (#92)
+- **test(ui):** cover listing, reading, copying, exporting, searching and refreshing sessions in a real VS Code window, using synthetic sessions only (#92)
 
 ## [1.9.2] - Session Parsing & Search Fixes (pre-release) - 2026-12-23
 

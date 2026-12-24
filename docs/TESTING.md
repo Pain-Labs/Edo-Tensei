@@ -16,7 +16,7 @@ If you add, rename, or remove a test file, update this doc in the same PR.
 | Unit tests (explicit subset) | `npm run test:unit` | Same Vitest run, but scoped explicitly to `src/test/core src/test/copilot src/test/security src/test/ui src/test/config` — today this covers the same files as `npm test` since those are the only unit-test directories that exist, but it's the one to extend if a new top-level `src/test/<area>` directory is added and shouldn't be swept in implicitly |
 | Coverage | `npm run test:coverage` | `vitest run --coverage` (v8 provider). Coverage thresholds (90% statements/functions/lines, 80% branches) are enforced only for 4 specific files: `CodexExtractor.ts`, `PathInference.ts`, `SessionSearchEngine.ts`, `TimeFilter.ts` — not repo-wide |
 | Watch mode | `npm run test:watch` | `vitest` in watch mode, for local development |
-| UI / E2E tests | `npm run test:ui` | Real VS Code (pinned to `1.96.0`) + Selenium (`vscode-extension-tester`) driving the packaged extension end to end. Compiles `src/test/ui/**/*.ts` via `tsconfig.test.ui.json`, then runs `extest setup-and-run "out/test/ui/**/*.ui.test.js"` |
+| UI / E2E tests | `npm run test:ui` | Real VS Code (pinned to `1.96.0`) + Selenium (`vscode-extension-tester`) driving the packaged extension end to end. Compiles `src/test/ui/**/*.ts` via `tsconfig.test.ui.json`, then `run-ui-tests.mjs` runs every `*.ui.test.js` against a temporary home folder with one synthetic session per IDE. Extra `extest` options can follow `--`, e.g. `npm run test:ui -- -s D:/ui-cache` |
 | UI test env setup only | `npm run test:ui:setup` | `extest setup-tests -c 1.96.0` — downloads/prepares the VS Code + ChromeDriver pair without running any tests |
 | UI demo/recording run | `npm run test:ui:demo` | Writes demo settings (`write-demo-settings.cjs`), compiles the same `tsconfig.test.ui.json` sources, then runs only `*.visual.js` files (currently `sidebar-demo.visual.ts`) and writes a JSON report to `test-results/demo-code-settings.generated.json`. This is a recorded walkthrough for producing demo footage, not a correctness test — see the file's own description below |
 | mcp-server unit tests | `npm run test:mcp-server` | `vitest run --config mcp-server/vitest.config.ts` — a separate Vitest config scoped to `mcp-server/src/test/**`, since `mcp-server` isn't included in the root config's `include` pattern and doesn't need the root's `vscode` mock alias (it's a plain Node process, not extension-host code) |
@@ -41,7 +41,7 @@ Jest config instead). All 18 test-related files live under `src/test/`, plus
 2 more under `mcp-server/src/test/`:
 
 - **16 files** are plain `*.test.ts` unit tests run by Vitest (`src/test/config/`, `src/test/copilot/`, `src/test/core/`, `src/test/security/`, and one in `src/test/ui/`).
-- **1 file** is the real `*.ui.test.ts` E2E suite (`src/test/ui/sidebar.ui.test.ts`), run only via `extest`/`test:ui`, never by Vitest (excluded by `vitest.config.ts`'s `exclude: ['src/test/**/*.ui.test.ts']`).
+- **2 files** are real `*.ui.test.ts` E2E suites (`sidebar.ui.test.ts` and `sessions.ui.test.ts` in `src/test/ui/`), run only via `extest`/`test:ui`, never by Vitest (excluded by `vitest.config.ts`'s `exclude: ['src/test/**/*.ui.test.ts']`).
 - **1 file**, `src/test/ui/SessionHandoffProvider.test.ts`, is a plain Vitest unit test even though it lives in the `ui/` directory alongside the E2E test — its `.test.ts` (not `.ui.test.ts`) suffix is what routes it to Vitest instead of `extest`. Don't assume everything under `src/test/ui/` is an E2E test; the suffix is what matters, not the folder.
 
 Two more files live in `src/test/ui/` but are neither unit nor E2E tests —
@@ -114,12 +114,12 @@ webview listener) and #74 (the QuickPick disposal).
 
 | File | Covers |
 |---|---|
-| `sidebar.ui.test.ts` | The only real E2E suite in this repo (`describe('Edo Tensei sidebar', ...)`), opening the workbench and asserting: the Edo Tensei activity-bar button exists, a sidebar section titled "Edo Tensei" opens, at least one IDE parent row is visible before any scan, and all six known IDEs (`Claude`, `Copilot`, `Cursor`, `Antigravity`, `Kiro`, `Codex`) appear as tree items |
+| `sessions.ui.test.ts` | What a user does with a session, checked by its result: every IDE lists its session, the transcript opens, the handoff/reference/context prompts and the raw path reach the clipboard (which is overwritten), export writes the conversation, search finds message text, and refresh picks up a new session |
+| `sidebar.ui.test.ts` | Opening the workbench and asserting: the Edo Tensei activity-bar button exists, a sidebar section titled "Edo Tensei" opens, at least one IDE parent row is visible before any scan, and all six known IDEs (`Claude`, `Copilot`, `Cursor`, `Antigravity`, `Kiro`, `Codex`) appear as tree items |
 
-This is a much smaller E2E surface than sibling projects — there is exactly
-one `.ui.test.ts` file, and it doesn't open a project-specific temp workspace
-the way PromptManager's UI suite does per test file; it just waits for the
-default workbench and checks the sidebar/tree render correctly.
+`run-ui-tests.mjs` creates the sessions with `mcp-server/src/test/fixtureHome.ts`,
+points the home and AppData variables at them, and fails the run if any session
+file changed. Your own sessions are not read.
 
 ## `vscode` mocking convention
 
@@ -166,8 +166,7 @@ shared-cache convention still holds.
   coverage yet.
 - **UI tests are inherently slower/flakier than unit tests** for the same
   reasons documented in sibling projects — they drive a real Electron app via
-  synthetic Selenium input. Only one `.ui.test.ts` file exists today, so this
-  risk surface is small, but treat any UI failure as a signal to investigate
+  synthetic Selenium input. Treat any UI failure as a signal to investigate
   rather than an automatic real regression.
 - **No flaky-test markers, retries, or "known issue"/workaround comments
   were found anywhere in `src/test/`** — a repo-wide grep for

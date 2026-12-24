@@ -134,8 +134,8 @@ export class SessionSearchEngine {
 
   private matchesWorkspace(session: CapturedSession, workspace: string, requestedPath: string): boolean {
     if (!session.workspacePath) return false;
-    // Cursor only records its own project folder, whose name is a slug of the workspace path.
-    if (session.sourceIde === 'cursor' && this.toSlug(path.basename(session.workspacePath)) === this.toSlug(requestedPath)) {
+    // Cursor only records its own project folder, whose name is a slug of the workspace path. The win32 variant splits on both separators.
+    if (session.sourceIde === 'cursor' && this.toSlug(path.win32.basename(session.workspacePath)) === this.toSlug(requestedPath)) {
       return true;
     }
     const sessionWs = this.normalizePath(session.workspacePath);

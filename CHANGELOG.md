@@ -7,6 +7,8 @@ All notable changes to the "Edo Tensei" extension will be documented in this fil
 ### Agents Window
 
 - **feat(agents):** a panel in the VS Code Agents Window with the IDE list, sessions, buttons and right-click menus of the sidebar. It opens by itself for a session with a local folder, or with **Open Sessions Panel** (#120)
+- **feat(agents):** **Insert Handoff Prompt into Chat** adds a prompt to the chat input of the Agents Window. It keeps what you typed and sends nothing (#120)
+- **feat(CopilotExtractor):** list and read the Copilot agent sessions of the Agents Window and Copilot CLI (`~/.copilot/session-state`), also over MCP (#120)
 - **test(agents):** UI tests of the panel in the real Agents Window, which compare every context menu with the sidebar
 
 ### MCP server

@@ -205,6 +205,11 @@
         "icon": "$(file-symlink-file)"
       },
       {
+        "command": "edoTensei.insertHandoffPrompt",
+        "title": "%command.insertHandoffPrompt.title%",
+        "category": "Edo Tensei"
+      },
+      {
         "command": "edoTensei.copyContextPrompt",
         "title": "%command.copyContextPrompt.title%",
         "category": "Edo Tensei",
@@ -256,6 +261,10 @@
         {
           "command": "edoTensei.resurrectSession",
           "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.insertHandoffPrompt",
+          "when": "false"
         },
         {
           "command": "edoTensei.copyHandoffPrompt",
@@ -363,6 +372,11 @@
           "command": "edoTensei.exportSession",
           "when": "view == sessionHandoffView && viewItem == sessionItem",
           "group": "inline@3"
+        },
+        {
+          "command": "edoTensei.insertHandoffPrompt",
+          "when": "view == sessionHandoffView && viewItem == sessionItem && isSessionsWindow",
+          "group": "chat@1"
         },
         {
           "command": "edoTensei.previewRawSession",

@@ -40,6 +40,7 @@ AI 額度在任務進行到一半時用完，切換到另一款 IDE 不應該代
 | IDE / Agent | 本機儲存路徑 | 備注 |
 | :--- | :--- | :--- |
 | GitHub Copilot Chat | `%APPDATA%/Code/User/…/chatSessions/` | JSON & JSONL |
+| GitHub Copilot（Agents Window、CLI） | `~/.copilot/session-state/` | JSONL |
 | Cursor | `~/.cursor/projects/` | JSONL |
 | Claude Code CLI | `~/.claude/projects/` | JSONL |
 | OpenAI Codex CLI | `~/.codex/` | JSONL |
@@ -79,7 +80,7 @@ AI 額度在任務進行到一半時用完，切換到另一款 IDE 不應該代
 
 ### 在 VS Code Agents Window 使用
 
-Edo Tensei 會開啟面板，IDE 清單、sessions、按鈕和右鍵選單都與側邊欄相同。請將擴充功能安裝到[預設設定檔](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window)。工作階段有本機資料夾時，面板會自動開啟。關閉後可從命令選擇區執行「Edo Tensei: 開啟 Session 面板」。點擊 session 複製交接 Prompt，再貼到對話框即可。
+Edo Tensei 會開啟面板，IDE 清單、sessions、按鈕和右鍵選單都與側邊欄相同。請將擴充功能安裝到[預設設定檔](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window)。工作階段有本機資料夾時，面板會自動開啟。關閉後可從命令選擇區執行「Edo Tensei: 開啟 Session 面板」。要交接給目前的對話，請在 session 按右鍵，選「將交接 Prompt 填入對話框」。Prompt 會加在你已輸入的文字後面，由你自己送出。
 
 ---
 

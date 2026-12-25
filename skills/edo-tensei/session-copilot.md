@@ -9,6 +9,7 @@
 | Linux / macOS (VS Code local) | `~/.config/Code/User/globalStorage/emptyWindowChatSessions/` |
 | Linux (per-workspace) | `~/.config/Code/User/workspaceStorage/{hash}/chatSessions/` |
 | VS Code Server (SSH remote) | `~/.vscode-server/data/User/globalStorage/emptyWindowChatSessions/` |
+| Agents Window and Copilot CLI | `~/.copilot/session-state/{session-id}/events.jsonl` |
 | VS Code Server (SSH, per-workspace) | `~/.vscode-server/data/User/workspaceStorage/{hash}/chatSessions/` |
 
 Files are `.json` (older) or `.jsonl` (newer).
@@ -83,6 +84,17 @@ To reconstruct new format:
 1. Collect all `kind=2` lines where `k === "requests"` or `k === ["requests"]` → concatenate `v` arrays
 2. Collect all `kind=2` lines where `k === ["requests", N, "response"]` → apply as patches
 3. Parse the merged requests array like the old format
+
+### Agents Window and Copilot CLI (`events.jsonl`)
+
+One event per line. The folder is in `data.context.cwd` of the first event, `session.start`.
+
+```jsonc
+{ "type": "user.message", "data": { "content": "<user message>" } }
+{ "type": "assistant.message", "data": { "content": "<assistant response>", "toolRequests": [] } }
+```
+
+Skip messages with an empty `content` (tool calls only) and `user.message` events with a `data.source`, such as skill instructions. Sessions of Claude in the Agents Window are in `~/.claude/projects/`, see [session-claude.md](session-claude.md).
 
 ## Quick Handoff Command
 

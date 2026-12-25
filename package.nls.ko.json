@@ -21,6 +21,7 @@
     "command.viewParsedSession.title": "파싱된 Session 보기",
     "command.copyRawPath.title": "원본 파일 경로 복사",
     "command.copyReferencePrompt.title": "Reference Prompt 복사",
+    "command.insertHandoffPrompt.title": "핸드오프 프롬프트를 채팅에 삽입",
     "command.copyContextPrompt.title": "Context Prompt 복사",
     "command.openSettings.title": "Edo Tensei: 설정",
     "command.generateAgentSkill.title": "Agent Skill 설치",

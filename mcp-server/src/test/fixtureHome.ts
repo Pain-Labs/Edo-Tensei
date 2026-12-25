@@ -41,6 +41,21 @@ export interface FixtureHome {
   remove(): void;
 }
 
+/** A session of the Copilot agent (Agents Window, Copilot CLI), as in ~/.copilot/session-state/<ID>/events.jsonl. */
+export function copilotAgentLog(cwd = WORKSPACE): string {
+  const event = (type: string, data: object) => JSON.stringify({ type, data, id: 'event', timestamp: '2026-01-02T00:00:00.000Z', parentId: null });
+  return [
+    event('session.start', { sessionId: 'agent-session', producer: 'copilot-agent', context: { cwd } }),
+    event('system.message', { content: 'Text of the "user.message" system prompt' }),
+    event('user.message', { content: question('agent'), attachments: [] }),
+    event('user.message', { content: 'Instructions of a skill', source: 'skill-demo' }),
+    event('assistant.message', { content: '', toolRequests: [{ name: 'view' }] }),
+    event('tool.execution_complete', { result: 'Tool output with "assistant.message"' }),
+    '{"type":"assistant.message","data":{"content":"cut o',
+    event('assistant.message', { content: answer('agent'), toolRequests: [] }),
+  ].join('\n') + '\n';
+}
+
 export function createFixtureHome(): FixtureHome {
   const root = mkdtempSync(join(tmpdir(), 'edo-mcp-'));
   const appData = join(root, 'AppData', 'Roaming');

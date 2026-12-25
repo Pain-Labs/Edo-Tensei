@@ -7,6 +7,15 @@ export function isAgentsWindow(): boolean {
 }
 
 /**
+ * Adds text to the chat input of the Agents Window without sending it. Pasting keeps what the user
+ * already typed, which `workbench.action.chat.open` with a query would replace.
+ */
+export async function insertIntoChat(text: string): Promise<void> {
+    await vscode.commands.executeCommand('workbench.action.chat.open');
+    await vscode.commands.executeCommand('paste', { text, pasteOnNewLine: false });
+}
+
+/**
  * The folders the extension works with: the workspace folders, or the one folder the user chose
  * in the Agents Window panel, which need not belong to the current session.
  */

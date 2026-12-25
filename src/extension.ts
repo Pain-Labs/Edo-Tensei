@@ -10,7 +10,7 @@ import { SessionHandoffProvider, SessionItem, IDEParentItem, LoadMoreItem } from
 import { CapturedSession } from './core/extractors/types';
 import { McpConfigPanel } from './ui/McpConfigPanel';
 import { I18n } from './i18n';
-import { getFolders, isAgentsWindow, onDidChooseFolder } from './agents/workspaceFolders';
+import { getFolders, insertIntoChat, isAgentsWindow, onDidChooseFolder } from './agents/workspaceFolders';
 import { TreePanel } from './agents/treePanel';
 
 const execFileAsync = promisify(execFile);
@@ -872,6 +872,14 @@ export async function activate(context: vscode.ExtensionContext) {
             await vscode.env.clipboard.writeText(prompt);
             const msgKey = sessionService.hasSkillInstalled() ? 'session.copiedSkill' : 'session.copiedFullGuide';
             vscode.window.showInformationMessage(I18n.getMessage(msgKey));
+        })
+    );
+
+    context.subscriptions.push(
+        vscode.commands.registerCommand('edoTensei.insertHandoffPrompt', async (item: SessionItem) => {
+            if (!item?.session) { return; }
+            await sessionService.ensureSessionMessagesLoaded(item.session);
+            await insertIntoChat(sessionService.buildPromptFromCapturedSession(item.session));
         })
     );
 

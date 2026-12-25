@@ -165,7 +165,7 @@ export class TreePanel {
     private get manifest(): ViewManifest { return this.context.extension.packageJSON; }
 
     private menuContext(viewId: string, item?: vscode.TreeItem): Record<string, unknown> {
-        const values: Record<string, unknown> = { view: viewId, viewItem: item?.contextValue };
+        const values: Record<string, unknown> = { view: viewId, viewItem: item?.contextValue, isSessionsWindow: true };
         return new Proxy(values, {
             get: (target, key: string) => key.startsWith('config.')
                 ? vscode.workspace.getConfiguration().get(key.slice('config.'.length)) : target[key]

@@ -40,6 +40,7 @@
 | IDE / 에이전트 | 로컬 저장 경로 | 비고 |
 | :--- | :--- | :--- |
 | GitHub Copilot Chat | `%APPDATA%/Code/User/…/chatSessions/` | JSON & JSONL |
+| GitHub Copilot(Agents Window, CLI) | `~/.copilot/session-state/` | JSONL |
 | Cursor | `~/.cursor/projects/` | JSONL |
 | Claude Code CLI | `~/.claude/projects/` | JSONL |
 | OpenAI Codex CLI | `~/.codex/` | JSONL |
@@ -79,7 +80,7 @@
 
 ### VS Code Agents Window에서 사용하기
 
-사이드바와 같은 IDE 목록, 세션, 버튼, 우클릭 메뉴를 갖춘 패널이 열립니다. 확장은 [기본 프로필](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window)에 설치하세요. 작업 중인 세션에 로컬 폴더가 있으면 패널이 자동으로 열립니다. 닫았다면 명령 팔레트에서 **Edo Tensei: 세션 패널 열기**를 실행하세요. 세션을 클릭해 핸드오프 프롬프트를 복사한 뒤 채팅에 붙여 넣습니다.
+사이드바와 같은 IDE 목록, 세션, 버튼, 우클릭 메뉴를 갖춘 패널이 열립니다. 확장은 [기본 프로필](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window)에 설치하세요. 작업 중인 세션에 로컬 폴더가 있으면 패널이 자동으로 열립니다. 닫았다면 명령 팔레트에서 **Edo Tensei: 세션 패널 열기**를 실행하세요. 현재 채팅으로 인계하려면 세션을 우클릭하고 「핸드오프 프롬프트를 채팅에 삽입」을 선택하세요. 입력하던 내용은 그대로 남으며, 전송은 직접 합니다.
 
 ---
 

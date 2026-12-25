@@ -53,6 +53,7 @@
 | --- | --- |
 | `src/test/config/packageJson.test.ts` | 針對原始 `package.json` 的 `contributes.menus` 結構所做的回歸測試：工具列（`view/title`）以 `scanAllIdes` 為主要按鈕、且沒有 `exportAllSessions`；IDE 項目的 inline 按鈕（`refreshIde`、`exportAllSessions`）與右鍵選單群組；session 項目的 inline 按鈕（`copyHandoffPrompt`、`copyRawPath`、`exportSession`）。用來防範那些原本不會產生 TypeScript 錯誤的選單／按鈕回歸問題 |
 | `src/test/copilot/CopilotExtractor.test.ts` | Copilot extractor 在其 v1–v4 硬碟端 session 格式下的 `prescanJsonl`/`prescanJson`/`loadJsonlFull`/`extractAll`，包含一個針對 `k=["requests"]` 陣列 vs. 字串 bug 的具名回歸測試、scan-all 與 scan-project（以 workspace 過濾）的行為差異，以及僅限中繼資料的分頁（limit/offset），確保 scan-all 不會完整解析每一個候選檔案 |
+| `src/test/copilot/copilotAgentLog.test.ts` | Copilot agent 的 session（`~/.copilot/session-state`）：開啟與關閉延遲載入時的列表、資料夾篩選，略過 skill 內容、工具呼叫、損壞的行與未使用的 session |
 | `src/test/core/AntigravityExtractor.test.ts` | `AntigravityExtractor.parseOverview`（移除 `<USER_REQUEST>` 包裝、偵測截斷標記、擷取模型訊息、處理格式錯誤的行）以及 `extractAll`（優先使用 `transcript.jsonl`，退回使用 `overview.txt`，兩者都不存在時回傳空結果） |
 | `src/test/core/antigravityPaths.test.ts` | `getAntigravityBrainDirs` / `getAntigravityBrainDirsSync`：偵測多個以 `.gemini` 為基礎的 Antigravity 目錄，並在發生錯誤或找不到任何目錄時退回預設目錄（非同步與同步兩種版本） |
 | `src/test/core/ClaudeExtractor.test.ts` | `ClaudeExtractor.parseClaudeJsonlWithMeta`（user/assistant 解析、擷取 `cwd`、略過格式錯誤／空白行與 `tool_result` 項目、納入 thinking 內容、移除角括號、compact 之後的字串內容摘要），以及 `slugToWorkspacePath` 與 `isSlugMatchWorkspace`（Windows/Unix slug 的雙向轉換與比對） |

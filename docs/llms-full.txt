@@ -11,6 +11,7 @@ Edo Tensei is a VS Code extension that extracts local AI session histories from 
 | IDE / Agent | Local Storage | Notes |
 | :--- | :--- | :--- |
 | GitHub Copilot Chat | %APPDATA%/Code/User/…/chatSessions/ | JSON & JSONL |
+| GitHub Copilot (Agents Window, CLI) | ~/.copilot/session-state/ | JSONL |
 | Cursor | ~/.cursor/projects/ | JSONL |
 | Claude Code CLI | ~/.claude/projects/ | JSONL |
 | OpenAI Codex CLI | ~/.codex/ | JSONL |
@@ -30,7 +31,7 @@ Edo Tensei is a VS Code extension that extracts local AI session histories from 
 - Agent Skill Installer: Run Edo Tensei: Install Agent Skill to install the canonical edo-tensei skill. Use Generate Skill Files Manually only for agent-specific file output.
 - Export to .edo_tensei/: Saves prompts as Markdown, organized by IDE/project/timestamp.
 - Raw File Preview: Opens original session file in VS Code.
-- VS Code Agents Window: A panel with the same IDE list, sessions, buttons and context menus as the sidebar. Opens by itself for a session with a local folder, or with Edo Tensei: Open Sessions Panel.
+- VS Code Agents Window: A panel with the same IDE list, sessions, buttons and context menus as the sidebar. Opens by itself for a session with a local folder, or with Edo Tensei: Open Sessions Panel. Its context menu can insert a handoff prompt into the chat input.
 - .gitignore Helper: Prompts to add .edo_tensei/ to avoid accidental commits.
 
 ## Configuration

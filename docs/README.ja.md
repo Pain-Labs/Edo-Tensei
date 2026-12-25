@@ -40,6 +40,7 @@ AIの使用枠がタスクの途中で切れても、別のIDEに切り替える
 | IDE / エージェント | ローカル保存先 | 備考 |
 | :--- | :--- | :--- |
 | GitHub Copilot Chat | `%APPDATA%/Code/User/…/chatSessions/` | JSON & JSONL |
+| GitHub Copilot（Agents Window、CLI） | `~/.copilot/session-state/` | JSONL |
 | Cursor | `~/.cursor/projects/` | JSONL |
 | Claude Code CLI | `~/.claude/projects/` | JSONL |
 | OpenAI Codex CLI | `~/.codex/` | JSONL |
@@ -79,7 +80,7 @@ AIの使用枠がタスクの途中で切れても、別のIDEに切り替える
 
 ### VS Code Agents Window で使う
 
-サイドバーと同じ IDE 一覧、セッション、ボタン、右クリックメニューを備えたパネルが開きます。拡張機能は[既定のプロファイル](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window)にインストールしてください。作業中のセッションにローカルフォルダーがあれば、パネルは自動で開きます。閉じた場合は、コマンドパレットで **Edo Tensei: セッションパネルを開く** を実行します。セッションをクリックして引き継ぎプロンプトをコピーし、チャットに貼り付けてください。
+サイドバーと同じ IDE 一覧、セッション、ボタン、右クリックメニューを備えたパネルが開きます。拡張機能は[既定のプロファイル](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window)にインストールしてください。作業中のセッションにローカルフォルダーがあれば、パネルは自動で開きます。閉じた場合は、コマンドパレットで **Edo Tensei: セッションパネルを開く** を実行します。現在のチャットに引き継ぐには、セッションを右クリックして「引き継ぎプロンプトをチャットに挿入」を選びます。入力中の文章は残り、送信は自分で行います。
 
 ---
 

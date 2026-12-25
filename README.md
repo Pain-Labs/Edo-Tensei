@@ -40,6 +40,7 @@ This tool is named after this concept to symbolize "context reincarnation" in AI
 | IDE / Agent | Local Storage | Notes |
 | :--- | :--- | :--- |
 | GitHub Copilot Chat | `%APPDATA%/Code/User/…/chatSessions/` | JSON & JSONL |
+| GitHub Copilot (Agents Window, CLI) | `~/.copilot/session-state/` | JSONL |
 | Cursor | `~/.cursor/projects/` | JSONL |
 | Claude Code CLI | `~/.claude/projects/` | JSONL |
 | OpenAI Codex CLI | `~/.codex/` | JSONL |
@@ -79,7 +80,7 @@ This tool is named after this concept to symbolize "context reincarnation" in AI
 
 ### In the VS Code Agents Window
 
-Edo Tensei opens a panel with the same IDE list, sessions, buttons and right-click menus as the sidebar. Install the extension in the [default profile](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window). The panel opens by itself when the session has a local folder. If you closed it, run **Edo Tensei: Open Sessions Panel** from the Command Palette. Click a session to copy its handoff prompt, then paste it into the chat.
+Edo Tensei opens a panel with the same IDE list, sessions, buttons and right-click menus as the sidebar. Install the extension in the [default profile](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window). The panel opens by itself when the session has a local folder. If you closed it, run **Edo Tensei: Open Sessions Panel** from the Command Palette. To hand a session over to the current chat, right-click it and choose **Insert Handoff Prompt into Chat**. The prompt is added to what you already typed, and you send it yourself.
 
 ---
 

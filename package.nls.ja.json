@@ -21,6 +21,7 @@
     "command.viewParsedSession.title": "解析済み Session を表示",
     "command.copyRawPath.title": "生ファイルパスをコピー",
     "command.copyReferencePrompt.title": "Reference Prompt をコピー",
+    "command.insertHandoffPrompt.title": "引き継ぎプロンプトをチャットに挿入",
     "command.copyContextPrompt.title": "Context Prompt をコピー",
     "command.openSettings.title": "Edo Tensei: 設定",
     "command.generateAgentSkill.title": "Agent Skill をインストール",

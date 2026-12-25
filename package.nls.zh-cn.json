@@ -21,6 +21,7 @@
     "command.viewParsedSession.title": "查看已解析的 Session",
     "command.copyRawPath.title": "复制原始文件路径",
     "command.copyReferencePrompt.title": "复制 Reference Prompt",
+    "command.insertHandoffPrompt.title": "将交接 Prompt 填入聊天框",
     "command.copyContextPrompt.title": "复制 Context Prompt",
     "command.openSettings.title": "Edo Tensei：设置",
     "command.generateAgentSkill.title": "安装 Agent Skill",

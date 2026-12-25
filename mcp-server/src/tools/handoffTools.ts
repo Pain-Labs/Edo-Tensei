@@ -18,6 +18,7 @@ const IDE_READ_GUIDES: Record<string, string> = {
     '- JSON: root has `requests[]`, each with `message.text` (user) and `response[]` (assistant)',
     '- JSONL: each line is a snapshot with `sessionId`, `requests[]`, `customTitle`',
     '- Use last snapshot per sessionId for the most complete state',
+    '- `events.jsonl` (Agents Window, Copilot CLI): one event per line; `user.message` and `assistant.message` hold the text in `data.content`; skip events with `data.source`',
   ].join('\n'),
   cursor: [
     'Format: JSONL (agent-transcripts)',

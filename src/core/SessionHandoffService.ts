@@ -350,6 +350,7 @@ export class SessionHandoffService {
             'Format: JSON or JSONL',
             '- JSON: root has `requests[]` → each item has `message.text` (user) and `response[].value` (assistant)',
             '- JSONL: each line is `{ kind, v }` where `v.requests[]` follows the same structure',
+            '- `events.jsonl` (Agents Window, Copilot CLI): one event per line; `user.message` and `assistant.message` hold the text in `data.content`; skip events with `data.source`',
             '- Tip: jump to the last `requests` entries for the most recent context',
         ].join('\n'),
         claude: [
@@ -891,6 +892,10 @@ export class SessionHandoffService {
             {
                 ide: 'Claude Code',
                 paths: [path.join(home, '.claude', 'projects')],
+            },
+            {
+                ide: 'GitHub Copilot (Agents Window, CLI)',
+                paths: [path.join(home, '.copilot', 'session-state')],
             },
             {
                 ide: 'GitHub Copilot',

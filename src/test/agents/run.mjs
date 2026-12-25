@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { answer, createFixtureHome, question } from '../../../mcp-server/src/test/fixtureHome.ts';
+import { answer, copilotAgentLog, createFixtureHome, question } from '../../../mcp-server/src/test/fixtureHome.ts';
 import { sleep, waitFor } from './harness.mjs';
 import { chooseInDialog, openSession, samePath } from './panel.mjs';
 import { at, backToPanel, children, closePanel, closeTabs, runSuite, same, tabs, test, withClipboard } from './runner.mjs';
@@ -191,17 +191,38 @@ const parts = {
                 await panel.inline('Claude', 'refreshIde');
                 await session('Claude');
                 await same(async () => (await children('Claude')).length, 51, 'a page and "Load more"', 20000);
+                // They can cover the last row.
+                await window.command('Notifications: Clear All Notifications');
                 await panel.click('Load more…');
                 await same(async () => (await children('Claude')).length, 55, 'every session', 20000);
+                await window.key('End');
+                await window.key('Home');
+                const covered = await panel.run(doc => {
+                    const row = doc.activeElement.getBoundingClientRect();
+                    return !doc.elementFromPoint(row.x + 60, row.y + 3).closest('.row');
+                });
+                assert.ok(!covered, 'the header covers the first row');
             } finally {
                 added.forEach(file => fs.rmSync(file));
             }
+        });
+        await test('lists the sessions of the Agents Window itself', async () => {
+            const dir = path.join(home.root, '.copilot/session-state/agent-session');
+            fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(path.join(dir, 'events.jsonl'), copilotAgentLog(at.folder));
+            await panel.inline('Copilot', 'refreshIde');
+            await session('Copilot');
+            await same(async () => (await children('Copilot')).length, 2, 'the Copilot sessions', 20000);
+            await panel.click(await waitFor(async () => (await children('Copilot')).find(label => /agent parser/.test(label)), 'the title of the session'));
+            await showsConversation('agent');
+            await closeTabs();
+            await backToPanel();
         });
         await test('leaves the session files untouched', () => assert.deepEqual(home.snapshotOfSessions(), home.before));
     },
 
     async clipboard() {
-        const { panel } = at;
+        const { window, panel } = at;
         await withClipboard(async clipboard => {
             const copies = async (action, ide, command, ...texts) => {
                 await panel[action](await session(ide), command);
@@ -213,6 +234,22 @@ const parts = {
                 await copies('choose', 'Claude', 'copyContextPrompt', question('claude'), answer('claude'));
                 await copies('inline', 'Claude', 'copyRawPath', 'claude-session.jsonl');
                 assert.ok(fs.existsSync(await clipboard()));
+            });
+            await test('insert a prompt into the chat, keeping what was typed and sending nothing', async () => {
+                const input = await window.page.run(() => {
+                    const r = document.querySelector('.chat-editor-container .monaco-editor').getBoundingClientRect();
+                    return { x: r.x + 20, y: r.y + 10 };
+                });
+                await window.mouse(input.x, input.y);
+                await window.page.send('Input.insertText', { text: 'My draft. ' });
+                await panel.choose(await session('Claude'), 'insertHandoffPrompt');
+                await waitFor(async () => {
+                    // The chat input has the focus, so this copies its whole text.
+                    await window.key('a', { ctrl: true });
+                    await window.key('c', { ctrl: true });
+                    const text = await clipboard();
+                    return text.startsWith('My draft. ') && text.includes('claude-session.jsonl');
+                }, 'the text of the chat input');
             });
         });
     }
@@ -239,6 +276,8 @@ await runSuite({
             await tree.expand('Claude');
             await sleep(3000);
             result.session = await tree.menu(await tree.childLabel('Claude'));
+            // The chat is only offered in the Agents Window: this entry and the line below it.
+            if (result.session[0] === 'Insert Handoff Prompt into Chat') result.session.splice(0, 2);
             return result;
         }
     }

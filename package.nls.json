@@ -21,6 +21,7 @@
     "command.viewParsedSession.title": "View Parsed Session",
     "command.copyRawPath.title": "Copy Raw File Path",
     "command.copyReferencePrompt.title": "Copy Reference Prompt",
+    "command.insertHandoffPrompt.title": "Insert Handoff Prompt into Chat",
     "command.copyContextPrompt.title": "Copy Context Prompt",
     "command.openSettings.title": "Edo Tensei: Settings",
     "command.generateAgentSkill.title": "Install Agent Skill",

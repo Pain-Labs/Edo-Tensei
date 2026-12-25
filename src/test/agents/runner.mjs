@@ -198,11 +198,11 @@ export async function runSuite({ file, prefix, tab, start, parts, sidebar, exemp
         process.exit(failures.length ? 1 : 0);
     }
 
-    // Several parts: at most three windows at a time.
+    // Several parts: at most two windows at a time, since a slow start makes tests time out.
     const queue = part ? [part, ...others] : [...names];
     const used = new Set();
     let failed = 0;
-    await Promise.all([1, 2, 3].map(async () => {
+    await Promise.all([1, 2].map(async () => {
         for (let name; (name = queue.shift());) {
             const child = spawn(process.execPath, [...process.execArgv, file, name], { stdio: ['ignore', 'pipe', 'inherit'] });
             let output = '';

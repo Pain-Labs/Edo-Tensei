@@ -24,7 +24,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .icon:hover { background: var(--vscode-toolbar-hoverBackground); }
 svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.1;
     stroke-linecap: round; stroke-linejoin: round; }
-.row { display: flex; align-items: center; gap: 5px; height: 24px; padding-right: 8px; cursor: pointer; }
+/* The margin keeps a row that is scrolled into view out from under the sticky header. */
+.row { display: flex; align-items: center; gap: 5px; height: 24px; padding-right: 8px; cursor: pointer; scroll-margin-top: 30px; }
 .row:hover { background: var(--vscode-list-hoverBackground); }
 .row.selected { background: var(--vscode-list-inactiveSelectionBackground); }
 #views:focus-within .row.selected { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }

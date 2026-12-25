@@ -1,0 +1,2 @@
+{"step_index":0,"source":"USER_EXPLICIT","type":"USER_INPUT","status":"DONE","created_at":"2026-01-01T00:00:37.000Z","content":"Why does the antigravity parser drop the last line?"}
+{"step_index":4,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","created_at":"2026-01-01T00:00:39.000Z","content":"The antigravity reader stops before the final newline; flushing the buffer fixes it."}

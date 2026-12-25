@@ -7,6 +7,7 @@
  *   Windows:          %APPDATA%/Code/User/globalStorage/emptyWindowChatSessions/
  *   Linux/macOS:      ~/.config/Code/User/globalStorage/emptyWindowChatSessions/
  *   VS Code Server:   ~/.vscode-server/data/User/globalStorage/emptyWindowChatSessions/
+ *   Agents Window／CLI： ~/.copilot/session-state/（格式不同，見 copilotAgentLog.ts）
  * 格式：每個 session 一個 .json 或 .jsonl 檔案
  *   - .json：舊版格式，根層級有 `requests[]`，每個 request 有 message (user) + response[] (assistant)
  *   - .jsonl：新版格式，每行一個 JSON 物件，可含多個 session 或同一 session 的多次快照
@@ -21,8 +22,9 @@ import * as fsSync from 'fs';
 import * as readline from 'readline';
 import * as path from 'path';
 import * as os from 'os';
-import * as vscode from 'vscode';
 import { CapturedSession, ChatMessage, IChatExtractor } from './types';
+import { getExtractorSetting } from './extractorSettings';
+import { findCopilotAgentLogs, getCopilotAgentDir, isCopilotAgentLog, readCopilotAgentLog } from './copilotAgentLog';
 
 // ─── Copilot JSON Schema Types ─────────────────────────────────────────────────
 
@@ -136,10 +138,12 @@ export class CopilotExtractor implements IChatExtractor {
     return this.getVSCodeUserDirs().map(d => path.join(d, 'workspaceStorage'));
   }
 
+  getDefaultScanPaths(): string[] {
+    return [...this.getBaseDirs(), ...this.getWorkspaceStorageDirs(), getCopilotAgentDir()];
+  }
+
   private isLazyEnabled(): boolean {
-    try {
-      return vscode.workspace.getConfiguration('edoTensei').get<boolean>('lazyLoadMessages', true);
-    } catch { return true; }
+    return getExtractorSetting('lazyLoadMessages', true);
   }
 
   private async safeStat(p: string): Promise<import('fs').Stats | undefined> {
@@ -311,10 +315,30 @@ export class CopilotExtractor implements IChatExtractor {
       } catch { /* skip */ }
     }
 
-    // Merge both sources, sort by recency, and apply the global cap.
-    const all = [...workspaceCandidates, ...globalCandidates];
+    // Merge all sources, sort by recency, and apply the global cap.
+    const all = [...workspaceCandidates, ...globalCandidates, ...await this.collectAgentLogs(workspacePath)];
     all.sort((a, b) => b.mtimeMs - a.mtimeMs);
     return maxCandidates === undefined ? all : all.slice(0, maxCandidates);
+  }
+
+  private async collectAgentLogs(workspacePath?: string): Promise<CopilotSessionFileCandidate[]> {
+    const normalize = (p: string) => p.replace(/\\/g, '/').toLowerCase();
+    const candidates = await Promise.all((await findCopilotAgentLogs()).map(async filePath => {
+      try {
+        const { mtimeMs, size } = await fs.stat(filePath);
+        const { workspacePath: folder, messages } = await readCopilotAgentLog(filePath, true);
+        if (messages.length === 0) { return undefined; }
+        if (workspacePath && folder) {
+          const search = normalize(workspacePath);
+          const target = normalize(folder);
+          if (!target.includes(search) && !search.includes(target)) { return undefined; }
+        }
+        return { filePath, workspacePath: folder, mtimeMs, size };
+      } catch {
+        return undefined;
+      }
+    }));
+    return candidates.filter(c => c !== undefined);
   }
 
   private async collectFilesFromDir(
@@ -407,6 +431,22 @@ export class CopilotExtractor implements IChatExtractor {
                 readStatus: 'success',
               });
             }
+            return;
+          }
+
+          if (isCopilotAgentLog(candidate.filePath)) {
+            const { sessionId, messages } = await readCopilotAgentLog(candidate.filePath);
+            results.push({
+              sourceIde: this.ideId,
+              capturedAt: new Date(candidate.mtimeMs).toISOString(),
+              sessionId,
+              workspacePath: candidate.workspacePath,
+              messages,
+              messagesLoaded: true,
+              fileSizeBytes: candidate.size,
+              rawPath: candidate.filePath,
+              readStatus: 'success',
+            });
             return;
           }
 
@@ -577,6 +617,11 @@ export class CopilotExtractor implements IChatExtractor {
    * Collects one entry per unique sessionId found.
    */
   private async prescanJsonl(filePath: string): Promise<Array<{ sessionId?: string; title?: string; firstMsg?: ChatMessage }>> {
+    if (isCopilotAgentLog(filePath)) {
+      const { sessionId, messages } = await readCopilotAgentLog(filePath, true);
+      return [{ sessionId, firstMsg: messages[0] }];
+    }
+
     const found = new Map<string, { sessionId?: string; title?: string; firstMsg?: ChatMessage }>();
     // 新版格式：從 kind=0 行抓 sessionId/title，從 kind=2 k="requests" 抓第一條 user 訊息
     let newFormatSessionId: string | undefined;
@@ -770,6 +815,8 @@ export class CopilotExtractor implements IChatExtractor {
    *   - 新版：kind=0 的 requests 是空的，真正資料在 kind=2 且 k="requests" 的行
    */
   private async loadJsonlFull(filePath: string, targetSessionId: string | undefined): Promise<ChatMessage[]> {
+    if (isCopilotAgentLog(filePath)) { return (await readCopilotAgentLog(filePath)).messages; }
+
     let bestSession: CopilotSession | undefined;
     // 新版格式：每個 k=["requests"] 行只含 1 筆新 request（追加模式，非取代整個陣列）
     // 必須把所有 block 串接才能還原完整對話
@@ -873,6 +920,7 @@ export class CopilotExtractor implements IChatExtractor {
     const messages: ChatMessage[] = [];
 
     for (const req of requests) {
+      if (!req) continue;
       const userText = req.message?.text?.trim() ?? '';
       if (userText) {
         messages.push({

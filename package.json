@@ -2,7 +2,7 @@
   "name": "edo-tensei",
   "displayName": "Edo Tensei - Cross-IDE AI Session Handoff",
   "description": "%extension.description%",
-  "version": "1.9.1",
+  "version": "1.9.3",
   "publisher": "Pain-Labs",
   "icon": "docs/assets/edo_tensei_logo_128.png",
   "license": "MIT",
@@ -37,6 +37,11 @@
   "activationEvents": [
     "onStartupFinished"
   ],
+  "capabilities": {
+    "agentsWindow": {
+      "supported": true
+    }
+  },
   "contributes": {
     "configuration": {
       "title": "%config.title%",
@@ -200,6 +205,11 @@
         "icon": "$(file-symlink-file)"
       },
       {
+        "command": "edoTensei.insertHandoffPrompt",
+        "title": "%command.insertHandoffPrompt.title%",
+        "category": "Edo Tensei"
+      },
+      {
         "command": "edoTensei.copyContextPrompt",
         "title": "%command.copyContextPrompt.title%",
         "category": "Edo Tensei",
@@ -234,9 +244,77 @@
         "command": "edoTensei.loadMoreSessions",
         "title": "%command.loadMoreSessions.title%",
         "category": "Edo Tensei"
+      },
+      {
+        "command": "edoTensei.openPanel",
+        "title": "%command.openPanel.title%",
+        "category": "Edo Tensei",
+        "icon": "$(comment-discussion)"
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "edoTensei.openPanel",
+          "when": "isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.resurrectSession",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.insertHandoffPrompt",
+          "when": "false"
+        },
+        {
+          "command": "edoTensei.copyHandoffPrompt",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.openSessionFile",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.exportAllSessions",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.exportSession",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.previewRawSession",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.viewParsedSession",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.copyRawPath",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.copyReferencePrompt",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.copyContextPrompt",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.searchIde",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.refreshIde",
+          "when": "!isSessionsWindow"
+        },
+        {
+          "command": "edoTensei.loadMoreSessions",
+          "when": "!isSessionsWindow"
+        }
+      ],
       "view/title": [
         {
           "command": "edoTensei.scanAllIdes",
@@ -296,6 +374,11 @@
           "group": "inline@3"
         },
         {
+          "command": "edoTensei.insertHandoffPrompt",
+          "when": "view == sessionHandoffView && viewItem == sessionItem && isSessionsWindow",
+          "group": "chat@1"
+        },
+        {
           "command": "edoTensei.previewRawSession",
           "when": "view == sessionHandoffView && viewItem == sessionItem",
           "group": "session@1"
@@ -323,15 +406,16 @@
     "test:unit": "vitest run src/test/core src/test/copilot src/test/security src/test/ui src/test/config",
     "test:mcp-server": "vitest run --config mcp-server/vitest.config.ts",
     "test:ui:setup": "extest setup-tests -c 1.96.0",
-    "test:ui": "tsc -p tsconfig.test.ui.json && node -e \"const fs=require('fs');const p=require('path').join(require('os').tmpdir(),'test-resources','settings');if(fs.existsSync(p))fs.rmSync(p,{recursive:true,force:true})\" && extest setup-and-run \"out/test/ui/**/*.ui.test.js\" -e \".vscode-test/extensions\" -c 1.96.0",
+    "test:ui": "tsc -p tsconfig.test.ui.json && node --experimental-strip-types --no-warnings src/test/ui/run-ui-tests.mjs",
+    "test:agents": "npm run build:ext && npm run build:mcp && node --experimental-strip-types --no-warnings src/test/agents/run.mjs",
     "test:ui:demo": "node src/test/ui/write-demo-settings.cjs && tsc -p tsconfig.test.ui.json && node -e \"const fs=require('fs');const p=require('path').join(require('os').tmpdir(),'test-resources','settings');if(fs.existsSync(p))fs.rmSync(p,{recursive:true,force:true})\" && extest setup-and-run \"out/test/ui/**/*.visual.js\" -e \".vscode-test/extensions\" -c 1.96.0 -o \"test-results/demo-code-settings.generated.json\"",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json && tsc -p mcp-server/tsconfig.json",
     "vscode:prepublish": "npm run build:ext && npm run build:mcp",
     "build:ext": "esbuild src/extension.ts --bundle --minify --platform=node --target=node18 --format=cjs --outfile=dist/extension.js --external:vscode",
-    "build:mcp": "esbuild mcp-server/src/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=dist/mcp/index.js --external:vscode",
-    "build:mcp:watch": "esbuild mcp-server/src/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=dist/mcp/index.js --external:vscode --watch",
+    "build:mcp": "esbuild mcp-server/src/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=dist/mcp/index.js",
+    "build:mcp:watch": "esbuild mcp-server/src/index.ts --bundle --platform=node --target=node18 --format=cjs --outfile=dist/mcp/index.js --watch",
     "watch": "esbuild src/extension.ts --bundle --platform=node --target=node18 --format=cjs --outfile=dist/extension.js --external:vscode --watch"
   },
   "dependencies": {

@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { I18n } from '../i18n';
+import { getFolders } from '../agents/workspaceFolders';
 
 type SkillTarget =
     | '.claude'
@@ -19,8 +20,8 @@ export type SkillGenerationResult =
 
 export class SkillGenerator {
     public static async getProjectRoot(): Promise<string | undefined> {
-        const workspaceFolders = vscode.workspace.workspaceFolders;
-        if (!workspaceFolders || workspaceFolders.length === 0) {
+        const workspaceFolders = getFolders();
+        if (workspaceFolders.length === 0) {
             return undefined;
         }
         if (workspaceFolders.length === 1) {
@@ -67,8 +68,8 @@ export class SkillGenerator {
     }
 
     public static async generateSkill(): Promise<SkillGenerationResult> {
-        const workspaceFolders = vscode.workspace.workspaceFolders;
-        if (!workspaceFolders || workspaceFolders.length === 0) {
+        const workspaceFolders = getFolders();
+        if (workspaceFolders.length === 0) {
             vscode.window.showErrorMessage(I18n.getMessage('skill.noWorkspace'));
             return { status: 'no_workspace' };
         }

@@ -1,0 +1,75 @@
+{
+ "history": [
+  {
+   "message": {
+    "role": "user",
+    "content": "Why does the kiro parser drop the last line?",
+    "id": "00000000-0000-4000-8000-000000000009"
+   },
+   "editorState": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "sample text 43"
+       }
+      ]
+     }
+    ]
+   },
+   "contextItems": []
+  },
+  {
+   "message": {
+    "role": "assistant",
+    "content": "On it.",
+    "id": "00000000-0000-4000-8000-000000000010"
+   },
+   "executionId": "00000000-0000-4000-8000-000000000011",
+   "editorState": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "sample text 45"
+       }
+      ]
+     }
+    ]
+   },
+   "contextItems": []
+  }
+ ],
+ "contextItems": [],
+ "ttsActive": false,
+ "active": false,
+ "isGatheringContext": false,
+ "hasPendingIntentClarification": false,
+ "title": "sample title 65",
+ "sessionId": "00000000-0000-4000-8000-000000000012",
+ "defaultModelTitle": "sample defaultModelTitle 66",
+ "selectedProfileId": "00000000-0000-4000-8000-000000000013",
+ "workspacePath": "C:\\Work\\demo-app",
+ "activeTabs": [
+  "00000000-0000-4000-8000-000000000014",
+  "00000000-0000-4000-8000-000000000012"
+ ],
+ "activeTabId": "00000000-0000-4000-8000-000000000012",
+ "autonomyMode": "sample autonomyMode 67",
+ "sessionType": "sample sessionType 68",
+ "isQueueDropdownVisible": false,
+ "selectedModel": "sample selectedModel 69",
+ "isUsageSummaryEnabled": true,
+ "contextUsagePercentageBySession": {
+  "key1": 1,
+  "key2": 1
+ },
+ "workspaceDirectory": "C:\\Work\\demo-app",
+ "contextUsagePercentage": 1
+}

@@ -33,8 +33,8 @@ import * as fs from 'fs/promises';
 import * as fsSync from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import * as vscode from 'vscode';
 import { CapturedSession, ChatMessage, IChatExtractor } from './types';
+import { getExtractorSetting } from './extractorSettings';
 import { PathInference } from '../PathInference';
 
 // ── 型別定義 ─────────────────────────────────────────────────────
@@ -65,6 +65,8 @@ interface KiroWorkspaceSession {
 
 export class KiroExtractor implements IChatExtractor {
   readonly ideId = 'kiro' as const;
+  private static readonly EXECUTION_INDEX_MAX_AGE_MS = 30_000;
+  private readonly executionIndexes = new Map<string, { builtAt: number; files: Promise<Map<string, string[]>> }>();
 
   /** 回傳所有可能的 kiro.kiroagent 根目錄 */
   private getKiroAgentDirs(): string[] {
@@ -88,12 +90,12 @@ export class KiroExtractor implements IChatExtractor {
     return this.getKiroAgentDirs()[0] ?? '';
   }
 
+  getDefaultScanPaths(): string[] {
+    return this.getKiroAgentDirs();
+  }
+
   private isLazyEnabled(): boolean {
-    try {
-      return vscode.workspace.getConfiguration('edoTensei').get<boolean>('lazyLoadMessages', true);
-    } catch {
-      return true;
-    }
+    return getExtractorSetting('lazyLoadMessages', true);
   }
 
   private async safeReadFile(p: string): Promise<string | undefined> {
@@ -528,7 +530,7 @@ export class KiroExtractor implements IChatExtractor {
 
     if (Array.isArray(data.actions)) {
       for (const action of data.actions) {
-        const subId = action.output?.executionId;
+        const subId = action?.output?.executionId;
         if (subId) {
           const subData = await this.findExecutionData(rootDir, subId);
           if (subData?.graph?.context?.messages) {
@@ -550,31 +552,58 @@ export class KiroExtractor implements IChatExtractor {
   }
 
   private async findExecutionData(rootDir: string, targetId: string): Promise<any | null> {
+    let index = this.executionIndexes.get(rootDir);
+    const isStale = !index || Date.now() - index.builtAt > KiroExtractor.EXECUTION_INDEX_MAX_AGE_MS;
+    if (!index || (isStale && !(await index.files).has(targetId))) {
+      // Stored before it resolves, so sessions loading in parallel share one build.
+      index = { builtAt: Date.now(), files: this.buildExecutionIndex(rootDir) };
+      this.executionIndexes.set(rootDir, index);
+    }
+
+    for (const fpath of (await index.files).get(targetId) ?? []) {
+      const data = await this.readAndMatchExecution(fpath, targetId);
+      if (data) return data;
+    }
+    return null;
+  }
+
+  /**
+   * Maps every executionId mentioned under rootDir to the files that mention it.
+   * Reading all files once replaces a full directory read per execution, which made
+   * a single session take several seconds to load.
+   */
+  private async buildExecutionIndex(rootDir: string): Promise<Map<string, string[]>> {
+    const files: string[] = [];
     try {
-      const folders = await fs.readdir(rootDir);
-      for (const folder of folders) {
+      for (const folder of await fs.readdir(rootDir)) {
         if (!this.isHexHash(folder)) continue;
-
         const hpath = path.join(rootDir, folder);
-        const subItems = await fs.readdir(hpath, { withFileTypes: true });
-
-        for (const item of subItems) {
+        for (const item of await fs.readdir(hpath, { withFileTypes: true })) {
           const itemPath = path.join(hpath, item.name);
           if (item.isDirectory()) {
-            const files = await fs.readdir(itemPath);
-            for (const f of files) {
-              const fpath = path.join(itemPath, f);
-              const data = await this.readAndMatchExecution(fpath, targetId);
-              if (data) return data;
-            }
+            files.push(...(await fs.readdir(itemPath)).map(f => path.join(itemPath, f)));
           } else {
-            const data = await this.readAndMatchExecution(itemPath, targetId);
-            if (data) return data;
+            files.push(itemPath);
           }
         }
       }
-    } catch { /* ignore */ }
-    return null;
+    } catch { /* index whatever was listed */ }
+
+    const index = new Map<string, string[]>();
+    const BATCH = 32;
+    for (let i = 0; i < files.length; i += BATCH) {
+      const batch = files.slice(i, i + BATCH);
+      const contents = await Promise.all(batch.map(f => this.safeReadFile(f)));
+      contents.forEach((content, j) => {
+        const ids = new Set(Array.from((content ?? '').matchAll(/"executionId"\s*:\s*"([^"]+)"/g), m => m[1]));
+        for (const id of ids) {
+          const paths = index.get(id);
+          if (paths) paths.push(batch[j]);
+          else index.set(id, [batch[j]]);
+        }
+      });
+    }
+    return index;
   }
 
   private async readAndMatchExecution(fpath: string, targetId: string): Promise<any | null> {
@@ -593,7 +622,7 @@ export class KiroExtractor implements IChatExtractor {
     if (!Array.isArray(graphMessages)) return results;
 
     for (const msg of graphMessages) {
-      const role = msg.role === 'bot' || msg.role === 'assistant' ? 'assistant' : undefined;
+      const role = msg?.role === 'bot' || msg?.role === 'assistant' ? 'assistant' : undefined;
       if (!role) continue;
 
       const entries = msg.entries;
@@ -603,10 +632,10 @@ export class KiroExtractor implements IChatExtractor {
       const tools: any[] = [];
 
       for (const entry of entries) {
-        if (entry.type === 'text' && typeof entry.text === 'string') {
+        if (entry?.type === 'text' && typeof entry.text === 'string') {
           if (entry.text.includes('<identity>')) continue;
           textContent += entry.text + '\n';
-        } else if (entry.type === 'toolUse') {
+        } else if (entry?.type === 'toolUse') {
           tools.push({ name: entry.name || entry.toolName, args: entry.input || entry.args });
         }
       }
@@ -675,7 +704,7 @@ export class KiroExtractor implements IChatExtractor {
       if (!Array.isArray(chatArr)) return [];
 
       for (const msg of chatArr) {
-        if (!msg.content || !msg.role) continue;
+        if (!msg?.content || !msg?.role) continue;
         const text = this.sanitizeLegacyKiroMessage(msg.role, msg.content);
         if (!text) continue;
 

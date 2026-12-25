@@ -3,14 +3,10 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as os from 'os';
 import { I18n } from '../i18n';
+import { getFolders } from '../agents/workspaceFolders';
 import { CapturedSession, IChatExtractor } from './extractors/types';
-import { CopilotExtractor } from './extractors/CopilotExtractor';
-import { CursorExtractor } from './extractors/CursorExtractor';
-import { AntigravityExtractor } from './extractors/AntigravityExtractor';
-import { KiroExtractor } from './extractors/KiroExtractor';
-import { ClaudeExtractor } from './extractors/ClaudeExtractor';
-import { CodexExtractor } from './extractors/CodexExtractor';
-import { CoworkExtractor } from './extractors/CoworkExtractor';
+import { createSupportedExtractors } from './extractors/supportedExtractors';
+import { setExtractorSettingsReader } from './extractors/extractorSettings';
 import { SessionSearchEngine, SessionSearchMatch, SessionSearchQuery } from './SessionSearchEngine';
 import { getAntigravityBrainDirsSync } from './extractors/antigravityPaths';
 
@@ -29,19 +25,13 @@ export class SessionHandoffService {
     private bgLoadGen = new Map<CapturedSession['sourceIde'], number>();
 
     constructor(private readonly context: vscode.ExtensionContext) {
-        this.extractors = [
-            new CopilotExtractor(),
-            new CursorExtractor(),
-            new AntigravityExtractor(),
-            new KiroExtractor(),
-            new ClaudeExtractor(),
-            new CoworkExtractor(),
-            new CodexExtractor(),
-            // [TODO] Windsurf extraction is intentionally disabled until a reliable parser exists.
-            // new WindsurfExtractor(),
-            // [TODO] Trae extraction is intentionally disabled until a reliable parser exists.
-            // new TraeExtractor(),
-        ];
+        setExtractorSettingsReader(key => vscode.workspace.getConfiguration('edoTensei').get(key));
+        this.extractors = createSupportedExtractors();
+    }
+
+    /** Releases the onDidUpdateSessions EventEmitter's internal listeners. */
+    public dispose(): void {
+        this._onDidUpdateSessions.dispose();
     }
 
     private getCustomPaths(ideId: string): string[] {
@@ -326,15 +316,14 @@ export class SessionHandoffService {
     }
 
     public getWorkspaceRoot(): vscode.Uri | undefined {
-        const folders = vscode.workspace.workspaceFolders;
-        return folders && folders.length > 0 ? folders[0].uri : undefined;
+        return getFolders()[0]?.uri;
     }
 
     /**
      * Returns the URIs of all workspace roots in a multi-root workspace.
      */
     public getWorkspaceRoots(): vscode.Uri[] {
-        return (vscode.workspace.workspaceFolders ?? []).map(f => f.uri);
+        return getFolders().map(f => f.uri);
     }
 
     public hasSkillInstalled(): boolean {
@@ -361,6 +350,7 @@ export class SessionHandoffService {
             'Format: JSON or JSONL',
             '- JSON: root has `requests[]` → each item has `message.text` (user) and `response[].value` (assistant)',
             '- JSONL: each line is `{ kind, v }` where `v.requests[]` follows the same structure',
+            '- `events.jsonl` (Agents Window, Copilot CLI): one event per line; `user.message` and `assistant.message` hold the text in `data.content`; skip events with `data.source`',
             '- Tip: jump to the last `requests` entries for the most recent context',
         ].join('\n'),
         claude: [
@@ -902,6 +892,10 @@ export class SessionHandoffService {
             {
                 ide: 'Claude Code',
                 paths: [path.join(home, '.claude', 'projects')],
+            },
+            {
+                ide: 'GitHub Copilot (Agents Window, CLI)',
+                paths: [path.join(home, '.copilot', 'session-state')],
             },
             {
                 ide: 'GitHub Copilot',

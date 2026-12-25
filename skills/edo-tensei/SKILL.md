@@ -170,6 +170,7 @@ Timestamps on `_audit_timestamp` field. Full details: [session-claude-cowork.md]
 |---|---|
 | Windows | `%APPDATA%\Code\User\globalStorage\emptyWindowChatSessions\` |
 | Linux / macOS | `~/.config/Code/User/globalStorage/emptyWindowChatSessions/` |
+| Agents Window, Copilot CLI | `~/.copilot/session-state/{session-id}/events.jsonl` |
 
 **Read**: JSON or JSONL. JSONL has two sub-formats:
 

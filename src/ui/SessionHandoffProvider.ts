@@ -3,6 +3,7 @@ import * as path from 'path';
 import { SessionHandoffService } from '../core/SessionHandoffService';
 import { CapturedSession } from '../core/extractors/types';
 import { I18n } from '../i18n';
+import { getFolders } from '../agents/workspaceFolders';
 
 function isLazyLoadEnabled(): boolean {
     try {
@@ -183,12 +184,19 @@ export class SessionItem extends vscode.TreeItem {
 
 // ── Provider ────────────────────────────────────────────────────────────────
 
-export class SessionHandoffProvider implements vscode.TreeDataProvider<vscode.TreeItem> {
+export class SessionHandoffProvider implements vscode.TreeDataProvider<vscode.TreeItem>, vscode.Disposable {
     private _onDidChangeTreeData = new vscode.EventEmitter<vscode.TreeItem | undefined | null | void>();
     readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
+    private readonly sessionUpdateSubscription: vscode.Disposable;
 
     constructor(private sessionService: SessionHandoffService) {
-        this.sessionService.onDidUpdateSessions(() => this.refresh());
+        this.sessionUpdateSubscription = this.sessionService.onDidUpdateSessions(() => this.refresh());
+    }
+
+    /** Releases the tree-data EventEmitter and the session-update subscription. */
+    dispose(): void {
+        this.sessionUpdateSubscription.dispose();
+        this._onDidChangeTreeData.dispose();
     }
 
     /**
@@ -361,7 +369,7 @@ export class SessionHandoffProvider implements vscode.TreeDataProvider<vscode.Tr
 
             const grouped = this.sessionService.getGroupedSessions();
             const sessions = grouped.get(ideId) ?? [];
-            const workspacePaths = (vscode.workspace.workspaceFolders ?? [])
+            const workspacePaths = getFolders()
                 .map(f => path.resolve(f.uri.fsPath).toLowerCase().replace(/\\/g, '/'));
 
             const items: vscode.TreeItem[] = sessions.map(s => {

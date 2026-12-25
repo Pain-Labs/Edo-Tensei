@@ -2,6 +2,44 @@
 
 All notable changes to the "Edo Tensei" extension will be documented in this file.
 
+## [1.9.3] - Agents Window Panel, MCP Server & Session Parsing Fixes (pre-release) - 2026-12-25
+
+### Agents Window
+
+- **feat(agents):** a panel in the VS Code Agents Window with the IDE list, sessions, buttons and right-click menus of the sidebar. It opens by itself for a session with a local folder, or with **Open Sessions Panel** (#120)
+- **feat(agents):** **Insert Handoff Prompt into Chat** adds a prompt to the chat input of the Agents Window. It keeps what you typed and sends nothing (#120)
+- **feat(CopilotExtractor):** list and read the Copilot agent sessions of the Agents Window and Copilot CLI (`~/.copilot/session-state`), also over MCP (#120)
+- **test(agents):** UI tests of the panel in the real Agents Window, which compare every context menu with the sidebar
+
+### MCP server
+
+- **feat(mcp-server):** read sessions through the same extractors as the extension, so `get_session_messages`, message counts, titles and workspaces are real instead of placeholders; Claude Cowork is now included (#92)
+- **feat(mcp-server):** `search_sessions` searches message text, and rejects an invalid regex or time filter instead of ignoring it (#92)
+- **feat(mcp-server):** `generate_handoff_prompt` and `export_session` load the session by ID instead of producing empty output when no content is passed (#92)
+- **feat(mcp-server):** page scan results with `limit`/`offset` (default 50); `get_session_messages` returns the most recent 200 messages by default and reports truncation (#92)
+- **change(mcp-server):** session IDs end with a short hash so copies of one session can be told apart; `ide:sessionId` still resolves to the newest match (#92)
+- **change(mcp-server):** Windsurf and Trae are no longer listed as sources, because no reliable parser exists (#92)
+- **fix(mcp-server):** publish tool parameters in the tool schemas, which were empty, and validate arguments against them (#92)
+- **fix(SessionSearchEngine):** workspace filters now find Cursor sessions, which only record a folder slug (#92)
+- **perf(KiroExtractor):** index execution files once instead of re-reading all of them for every reply (#92)
+- **refactor(extractors):** remove the `vscode` dependency; the extension supplies the settings (#92)
+- **test(mcp-server):** add de-identified fixtures for all seven IDEs and stdio protocol tests, and run them in CI (#92)
+- **test(ui):** cover listing, reading, copying, exporting, searching and refreshing sessions in a real VS Code window, using synthetic sessions only (#92)
+
+### Session parsing and search
+
+- **fix(extractors):** one malformed record no longer aborts a whole scan or parse: Kiro execution graph (#118) and legacy `.chat` (#85), Copilot `requests[]` (#84), Cowork metadata (#111, #116), Antigravity (#110), Claude (#109) and a Trae file that disappears mid-scan (#108)
+- **fix(CodexExtractor, CursorExtractor):** list each session once when a custom scan path overlaps the default folder (#113, #114)
+- **fix(WindsurfExtractor):** `extract()` honours `customScanPaths` (#83)
+- **fix(SessionSearchEngine):** the workspace filter matches on folder boundaries, so `foo` no longer matches `foobar` (#117)
+- **fix(PathInference):** folder names that merely start with `..` are treated as inside the workspace (#119)
+- **fix(TimeFilter, mcp-server):** reject impossible dates such as `2026-02-31` instead of rolling them over (#112)
+- **fix(mcp-server):** start normally when the saved state file has an unexpected shape (#115)
+- **fix(mcp-server):** keep `$` sequences in session text intact in handoff prompts (#82)
+- **fix(extension):** searching an IDE no longer hangs when a scan already in progress fails (#106)
+- **fix(extension):** release event emitters on deactivation (#105)
+- **chore(deps):** refresh vulnerable dependencies in the lockfile, superseding the `fast-uri` bump in #103
+
 ## [1.9.1] - Skill-only Agent Plugin (pre-release) - 2026-08-28
 
 - **feat(agent-plugin):** add an Agent Plugins 1.0 manifest for Skill-only installation on Windows

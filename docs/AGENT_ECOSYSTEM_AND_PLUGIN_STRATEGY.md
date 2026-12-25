@@ -71,9 +71,8 @@ Agent Plugins 1.0 的 root `plugin.json` 是 closed schema。只可使用 `$sche
 
 ### Phase 2：MCP enhancement
 
-加入公開 plugin 前仍需完成：
+MCP server 自 1.9.3 起與 extension 共用 production extractors，session messages、message count 與全文搜尋都有 fixture 與 stdio 測試（#92）。加入公開 plugin 前仍需完成：
 
-- #92：以 production extractors 取代 MCP placeholder scanning，加入真實 fixtures，讓 session messages、message count 與全文搜尋行為可驗證。
 - #93：提供 immutable source 可重現的 standalone runtime；不能依賴被 `.gitignore` 排除、tag 內不存在的 `dist/`。
 
 目前 MCP server 的 tool definitions 與 UI 整合是工程資產，但不是 registry-ready 或 Agent Plugin-ready 的充分證據。

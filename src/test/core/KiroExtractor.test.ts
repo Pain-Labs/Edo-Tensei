@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { mkdir, mkdtemp, rm, writeFile } from 'fs/promises'
+import { join } from 'path'
+import { tmpdir } from 'os'
 import { KiroExtractor } from '../../core/extractors/KiroExtractor'
 
 function extractor() {
@@ -129,6 +132,18 @@ describe('KiroExtractor.parseLegacyKiroChat', () => {
 
   it('returns empty array for malformed JSON', () => {
     expect(extractor().parseLegacyKiroChat('not-json')).toHaveLength(0)
+  })
+
+  it('skips a null chat entry instead of losing the whole parse', () => {
+    const raw = JSON.stringify({
+      chat: [
+        null,
+        { role: 'human', content: 'Still parses' },
+      ],
+    })
+    const messages = extractor().parseLegacyKiroChat(raw)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toMatchObject({ role: 'user', content: 'Still parses' })
   })
 })
 
@@ -267,5 +282,55 @@ describe('KiroExtractor.parseFirstUserMessageFromWsSession', () => {
     const { firstMsg, workspaceDirectory } = extractor().parseFirstUserMessageFromWsSession(raw)
     expect(workspaceDirectory).toBe('/home/user/project')
     expect(firstMsg).toMatchObject({ role: 'user', content: 'Fix the test' })
+  })
+})
+
+// ── parseGraphMessages ────────────────────────────────────────────────────────
+
+describe('KiroExtractor.parseGraphMessages', () => {
+  it('skips null messages and null entries instead of throwing', () => {
+    const messages = extractor().parseGraphMessages([
+      null,
+      {
+        role: 'bot',
+        entries: [
+          null,
+          { type: 'text', text: 'Hello from the graph' },
+          { type: 'toolUse', name: 'readFile', input: { path: 'a.ts' } },
+        ],
+      },
+    ])
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toMatchObject({ role: 'assistant', content: 'Hello from the graph' })
+    expect(messages[0].toolCalls).toHaveLength(1)
+  })
+})
+
+// ── findExecutionData ─────────────────────────────────────────────────────────
+
+describe('KiroExtractor.findExecutionData', () => {
+  it('finds executions in nested and direct files, and picks up ones added later', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'kiro-exec-'))
+    try {
+      const folder = join(root, 'a'.repeat(32))
+      await mkdir(join(folder, 'nested'), { recursive: true })
+      // Mentions exec-1 without being it, and is listed first.
+      await writeFile(join(folder, '0-parent'), JSON.stringify({ executionId: 'parent', actions: [{ output: { executionId: 'exec-1' } }] }))
+      await writeFile(join(folder, 'nested', 'file'), JSON.stringify({ executionId: 'exec-1', chat: [] }))
+
+      const kiro = extractor()
+      const build = vi.spyOn(kiro, 'buildExecutionIndex')
+      const [first] = await Promise.all([kiro.findExecutionData(root, 'exec-1'), kiro.findExecutionData(root, 'parent')])
+      expect(first).toMatchObject({ executionId: 'exec-1' })
+      expect(build).toHaveBeenCalledTimes(1)
+      expect(await kiro.findExecutionData(root, 'parent')).toMatchObject({ executionId: 'parent' })
+      expect(await kiro.findExecutionData(root, 'exec-2')).toBeNull()
+
+      await writeFile(join(folder, 'late'), JSON.stringify({ executionId: 'exec-2' }))
+      kiro.executionIndexes.get(root).builtAt = 0
+      expect(await kiro.findExecutionData(root, 'exec-2')).toMatchObject({ executionId: 'exec-2' })
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 })

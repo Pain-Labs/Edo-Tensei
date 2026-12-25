@@ -1,0 +1,2 @@
+{"role":"user","message":{"content":[{"type":"text","text":"Why does the cursor parser drop the last line?"}]}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"The cursor reader stops before the final newline; flushing the buffer fixes it."}]}}

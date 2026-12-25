@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
+import { getFolders } from '../agents/workspaceFolders';
 
 type ClientKey = 'cursor' | 'claudeDesktop' | 'copilot' | 'kiro' | 'antigravity';
 
@@ -106,7 +107,7 @@ export class McpConfigPanel {
     }
 
     private resolveWorkspaceOptions(): { workspaces: WorkspaceOption[]; selectedId?: string } {
-        const workspaceFolders = vscode.workspace.workspaceFolders ?? [];
+        const workspaceFolders = getFolders();
         const activeEditorUri = vscode.window.activeTextEditor?.document.uri;
         const activeWorkspace = activeEditorUri ? vscode.workspace.getWorkspaceFolder(activeEditorUri) : undefined;
         const fallback = workspaceFolders.length > 0 ? workspaceFolders[0] : undefined;
@@ -203,6 +204,7 @@ export class McpConfigPanel {
             { key: 'list_ide_sources', description: 'List supported IDE sources' },
             { key: 'get_session', description: 'Get session metadata' },
             { key: 'get_session_messages', description: 'Get full conversation messages' },
+            { key: 'search_sessions', description: 'Full-text search across sessions' },
             { key: 'generate_handoff_prompt', description: 'Generate handoff prompt (path/fullText)' },
             { key: 'export_session', description: 'Export session to .edo_tensei/' },
             { key: 'get_mcp_config', description: 'Get client-specific config' },

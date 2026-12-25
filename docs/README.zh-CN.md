@@ -77,6 +77,10 @@ AI 额度在任务进行到一半时用完，切换到另一款 IDE 不应该意
 5. (选用) 右键点击 session 可使用 **进阶功能** (Advanced)，如导出或预览原始文件；IDE 行上的 **Export All** 按钮可导出该 IDE 的所有会话。
 6. **粘贴** Prompt 到新的 IDE / AI Agent，继续任务。
 
+### 在 VS Code Agents Window 使用
+
+Edo Tensei 会打开面板，IDE 列表、sessions、按钮和右键菜单都与侧边栏相同。请将扩展安装到[默认配置文件](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window)。会话有本地文件夹时，面板会自动打开。关闭后可从命令面板执行「Edo Tensei: 打开 Session 面板」。点击 session 复制交接 Prompt，再粘贴到聊天框即可。
+
 ---
 
 ## 设置

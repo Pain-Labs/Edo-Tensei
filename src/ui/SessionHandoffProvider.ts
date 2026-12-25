@@ -3,6 +3,7 @@ import * as path from 'path';
 import { SessionHandoffService } from '../core/SessionHandoffService';
 import { CapturedSession } from '../core/extractors/types';
 import { I18n } from '../i18n';
+import { getFolders } from '../agents/workspaceFolders';
 
 function isLazyLoadEnabled(): boolean {
     try {
@@ -368,7 +369,7 @@ export class SessionHandoffProvider implements vscode.TreeDataProvider<vscode.Tr
 
             const grouped = this.sessionService.getGroupedSessions();
             const sessions = grouped.get(ideId) ?? [];
-            const workspacePaths = (vscode.workspace.workspaceFolders ?? [])
+            const workspacePaths = getFolders()
                 .map(f => path.resolve(f.uri.fsPath).toLowerCase().replace(/\\/g, '/'));
 
             const items: vscode.TreeItem[] = sessions.map(s => {

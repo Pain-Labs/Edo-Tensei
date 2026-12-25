@@ -2,7 +2,14 @@
 
 All notable changes to the "Edo Tensei" extension will be documented in this file.
 
-## [1.9.3] - MCP Server on Production Extractors (pre-release) - 2026-12-23
+## [1.9.3] - Agents Window Panel, MCP Server & Session Parsing Fixes (pre-release) - 2026-12-25
+
+### Agents Window
+
+- **feat(agents):** a panel in the VS Code Agents Window with the IDE list, sessions, buttons and right-click menus of the sidebar. It opens by itself for a session with a local folder, or with **Open Sessions Panel** (#120)
+- **test(agents):** UI tests of the panel in the real Agents Window, which compare every context menu with the sidebar
+
+### MCP server
 
 - **feat(mcp-server):** read sessions through the same extractors as the extension, so `get_session_messages`, message counts, titles and workspaces are real instead of placeholders; Claude Cowork is now included (#92)
 - **feat(mcp-server):** `search_sessions` searches message text, and rejects an invalid regex or time filter instead of ignoring it (#92)
@@ -17,7 +24,7 @@ All notable changes to the "Edo Tensei" extension will be documented in this fil
 - **test(mcp-server):** add de-identified fixtures for all seven IDEs and stdio protocol tests, and run them in CI (#92)
 - **test(ui):** cover listing, reading, copying, exporting, searching and refreshing sessions in a real VS Code window, using synthetic sessions only (#92)
 
-## [1.9.2] - Session Parsing & Search Fixes (pre-release) - 2026-12-23
+### Session parsing and search
 
 - **fix(extractors):** one malformed record no longer aborts a whole scan or parse: Kiro execution graph (#118) and legacy `.chat` (#85), Copilot `requests[]` (#84), Cowork metadata (#111, #116), Antigravity (#110), Claude (#109) and a Trae file that disappears mid-scan (#108)
 - **fix(CodexExtractor, CursorExtractor):** list each session once when a custom scan path overlaps the default folder (#113, #114)

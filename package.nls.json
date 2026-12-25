@@ -10,6 +10,7 @@
     "viewContainer.title": "Edo Tensei",
     "view.sessions.name": "Edo Tensei",
     "view.welcome": "Edo Tensei — Cross-IDE AI session handoff, without starting over.\n\n[Scan All IDEs](command:edoTensei.scanAllIdes)\n\n[Install Agent Skill](command:edoTensei.generateAgentSkill)",
+    "command.openPanel.title": "Open Sessions Panel",
     "command.resurrectSession.title": "Edo Tensei: Resurrect Session",
     "command.copyHandoffPrompt.title": "Edo Tensei: Copy Handoff Prompt",
     "command.openSessionFile.title": "Edo Tensei: Open Session File",

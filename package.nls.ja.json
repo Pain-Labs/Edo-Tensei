@@ -10,6 +10,7 @@
     "viewContainer.title": "Edo Tensei",
     "view.sessions.name": "Edo Tensei",
     "view.welcome": "Edo Tensei — IDE をまたいで AI Session を引き継ぎ、最初からやり直さずに続けられます。\n\n[⚡ すべての IDE をスキャン](command:edoTensei.scanAllIdes)\n\n[Agent Skill をインストール](command:edoTensei.generateAgentSkill)",
+    "command.openPanel.title": "セッションパネルを開く",
     "command.resurrectSession.title": "Edo Tensei: セッションを復活",
     "command.copyHandoffPrompt.title": "Edo Tensei: 引き継ぎプロンプトをコピー",
     "command.openSessionFile.title": "Edo Tensei: セッションファイルを開く",

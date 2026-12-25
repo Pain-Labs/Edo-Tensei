@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as os from 'os';
 import { I18n } from '../i18n';
+import { getFolders } from '../agents/workspaceFolders';
 import { CapturedSession, IChatExtractor } from './extractors/types';
 import { createSupportedExtractors } from './extractors/supportedExtractors';
 import { setExtractorSettingsReader } from './extractors/extractorSettings';
@@ -315,15 +316,14 @@ export class SessionHandoffService {
     }
 
     public getWorkspaceRoot(): vscode.Uri | undefined {
-        const folders = vscode.workspace.workspaceFolders;
-        return folders && folders.length > 0 ? folders[0].uri : undefined;
+        return getFolders()[0]?.uri;
     }
 
     /**
      * Returns the URIs of all workspace roots in a multi-root workspace.
      */
     public getWorkspaceRoots(): vscode.Uri[] {
-        return (vscode.workspace.workspaceFolders ?? []).map(f => f.uri);
+        return getFolders().map(f => f.uri);
     }
 
     public hasSkillInstalled(): boolean {

@@ -17,6 +17,7 @@ If you add, rename, or remove a test file, update this doc in the same PR.
 | Coverage | `npm run test:coverage` | `vitest run --coverage` (v8 provider). Coverage thresholds (90% statements/functions/lines, 80% branches) are enforced only for 4 specific files: `CodexExtractor.ts`, `PathInference.ts`, `SessionSearchEngine.ts`, `TimeFilter.ts` — not repo-wide |
 | Watch mode | `npm run test:watch` | `vitest` in watch mode, for local development |
 | UI / E2E tests | `npm run test:ui` | Real VS Code (pinned to `1.96.0`) + Selenium (`vscode-extension-tester`) driving the packaged extension end to end. Compiles `src/test/ui/**/*.ts` via `tsconfig.test.ui.json`, then `run-ui-tests.mjs` runs every `*.ui.test.js` against a temporary home folder with one synthetic session per IDE. Extra `extest` options can follow `--`, e.g. `npm run test:ui -- -s D:/ui-cache` |
+| Agents Window UI tests | `npm run test:agents` | The panel in the real Agents Window of the installed VS Code (`VSCODE_PATH` selects another one), with real mouse and keyboard input, a temporary profile and synthetic sessions. Parts: `window`, `sessions`, `clipboard` and `parity`, which compares every context menu with the sidebar. A full run also fails if a panel command was never used. Run some parts with `npm run test:agents -- sessions` |
 | UI test env setup only | `npm run test:ui:setup` | `extest setup-tests -c 1.96.0` — downloads/prepares the VS Code + ChromeDriver pair without running any tests |
 | UI demo/recording run | `npm run test:ui:demo` | Writes demo settings (`write-demo-settings.cjs`), compiles the same `tsconfig.test.ui.json` sources, then runs only `*.visual.js` files (currently `sidebar-demo.visual.ts`) and writes a JSON report to `test-results/demo-code-settings.generated.json`. This is a recorded walkthrough for producing demo footage, not a correctness test — see the file's own description below |
 | mcp-server unit tests | `npm run test:mcp-server` | `vitest run --config mcp-server/vitest.config.ts` — a separate Vitest config scoped to `mcp-server/src/test/**`, since `mcp-server` isn't included in the root config's `include` pattern and doesn't need the root's `vscode` mock alias (it's a plain Node process, not extension-host code) |
@@ -37,16 +38,14 @@ test:unit` (which only look under the root `src/test/**`), via its own
 This repo's test layout differs from other Pain-Labs/QuickPrompt-family
 projects: it uses **Vitest**, not Jest, for both the root suite and
 `mcp-server`'s suite (PromptManager's `mcp-server` package uses a separate
-Jest config instead). All 18 test-related files live under `src/test/`, plus
-2 more under `mcp-server/src/test/`:
+Jest config instead). Test files live under `src/test/` and `mcp-server/src/test/`:
 
-- **16 files** are plain `*.test.ts` unit tests run by Vitest (`src/test/config/`, `src/test/copilot/`, `src/test/core/`, `src/test/security/`, and one in `src/test/ui/`).
+- Plain `*.test.ts` files are unit tests run by Vitest, including those in `src/test/ui/`.
 - **2 files** are real `*.ui.test.ts` E2E suites (`sidebar.ui.test.ts` and `sessions.ui.test.ts` in `src/test/ui/`), run only via `extest`/`test:ui`, never by Vitest (excluded by `vitest.config.ts`'s `exclude: ['src/test/**/*.ui.test.ts']`).
 - **1 file**, `src/test/ui/SessionHandoffProvider.test.ts`, is a plain Vitest unit test even though it lives in the `ui/` directory alongside the E2E test — its `.test.ts` (not `.ui.test.ts`) suffix is what routes it to Vitest instead of `extest`. Don't assume everything under `src/test/ui/` is an E2E test; the suffix is what matters, not the folder.
 
 Two more files live in `src/test/ui/` but are neither unit nor E2E tests —
-they're shared support code, not test files themselves, so they aren't
-counted in the "18":
+they're shared support code, not test files themselves:
 
 - `recording.ts` — a helper class (`UiRecording`) that captures periodic screenshots during a UI run and stitches them into an `.mp4`/gif via `ffmpeg`, used by the demo run.
 - `write-demo-settings.cjs` — writes a demo-friendly VS Code settings file before `test:ui:demo` runs.
@@ -74,6 +73,8 @@ counted in the "18":
 | `src/test/core/TimeFilter.test.ts` | `TimeFilter`: parsing "today"/"yesterday"/"this week" labels, recent-day windows, single dates and explicit ranges, undefined for empty/unsupported input, and checking whether ISO timestamps fall inside a parsed range |
 | `src/test/security/AngleBracketSanitization.test.ts` | The largest test file, one `describe('angle bracket sanitization', ...)` block covering angle-bracket/tag stripping across **multiple** extractors, not just one: Cursor's `<user_query>` wrapper, tree-title extraction not reconstructing tags, Claude's angle-bracket content stripping (with `maxItemChars` truncation interaction), and a large Codex-focused section — filtering injected scaffolding/permissions blocks, role/prefix decisions for injected messages, parsing Codex rollout records (skipping malformed/injected entries), mapping non-user/non-assistant records to system messages, extracting rollout files with workspace filtering and empty fallback, filesystem-failure handling, ignoring non-matching filenames and symlinked entries, and respecting a configured recursion depth limit |
 | `src/test/ui/SessionHandoffProvider.test.ts` | A plain Vitest unit test (despite living in `src/test/ui/` — see "File count and layout" above) covering `SessionItem` tooltip construction (`MarkdownString`, bold title, project/path lines, exact vs. lazy/estimated message counts, home vs. comment-discussion icons, description formatting), `SessionHandoffProvider.resolveTreeItem` (tooltip updates after lazy message load), and `SessionHandoffProvider.getChildren` (per-IDE root items, scan-state descriptions, `LoadingItem`/scan-triggering on first expand, `SessionItem` results after scan, home-icon matching against the open workspace folder, and `LoadMoreItem` pagination) |
+| `src/test/ui/panelMenu.test.ts` | The Agents Window panel shows the menus, buttons and labels declared in `package.json` for every kind of item, and evaluates their `when` conditions |
+| `src/test/ui/treePanel.test.ts` | The panel: opening and staying closed, expanding, selecting, running menu commands on the right item, updating changed rows only, tooltips |
 
 ## mcp-server unit tests (`mcp-server/src/test/`)
 

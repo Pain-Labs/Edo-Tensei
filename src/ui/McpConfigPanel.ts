@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
+import { getFolders } from '../agents/workspaceFolders';
 
 type ClientKey = 'cursor' | 'claudeDesktop' | 'copilot' | 'kiro' | 'antigravity';
 
@@ -106,7 +107,7 @@ export class McpConfigPanel {
     }
 
     private resolveWorkspaceOptions(): { workspaces: WorkspaceOption[]; selectedId?: string } {
-        const workspaceFolders = vscode.workspace.workspaceFolders ?? [];
+        const workspaceFolders = getFolders();
         const activeEditorUri = vscode.window.activeTextEditor?.document.uri;
         const activeWorkspace = activeEditorUri ? vscode.workspace.getWorkspaceFolder(activeEditorUri) : undefined;
         const fallback = workspaceFolders.length > 0 ? workspaceFolders[0] : undefined;

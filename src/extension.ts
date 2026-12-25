@@ -10,6 +10,8 @@ import { SessionHandoffProvider, SessionItem, IDEParentItem, LoadMoreItem } from
 import { CapturedSession } from './core/extractors/types';
 import { McpConfigPanel } from './ui/McpConfigPanel';
 import { I18n } from './i18n';
+import { getFolders, isAgentsWindow, onDidChooseFolder } from './agents/workspaceFolders';
+import { TreePanel } from './agents/treePanel';
 
 const execFileAsync = promisify(execFile);
 
@@ -351,6 +353,7 @@ export async function activate(context: vscode.ExtensionContext) {
     for (const folder of vscode.workspace.workspaceFolders ?? []) {
         setupFolderWatcher(folder);
     }
+    context.subscriptions.push(onDidChooseFolder(() => sessionHandoffProvider.refresh()));
 
     // Dynamically handle workspace folder additions and removals.
     context.subscriptions.push(
@@ -375,7 +378,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
     // Keep a reference to the first workspace folder for export operations.
     const getExportWorkspaceFolder = (): vscode.WorkspaceFolder | undefined =>
-        vscode.workspace.workspaceFolders?.[0];
+        getFolders()[0];
 
     context.subscriptions.push(
         vscode.window.registerTreeDataProvider('sessionHandoffView', sessionHandoffProvider)
@@ -919,6 +922,13 @@ export async function activate(context: vscode.ExtensionContext) {
             await McpConfigPanel.show(context);
         })
     );
+
+    // The Agents Window does not show the sidebar view, so a tab shows it there.
+    if (isAgentsWindow()) {
+        const panel = new TreePanel(context, 'edoTensei.panel', [{ id: 'sessionHandoffView', provider: sessionHandoffProvider }]);
+        context.subscriptions.push(vscode.commands.registerCommand('edoTensei.openPanel', () => panel.open()));
+        panel.autoOpen();
+    }
 }
 
 export function deactivate() {}

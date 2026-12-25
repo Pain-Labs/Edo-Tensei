@@ -15,6 +15,7 @@
 | 覆蓋率 | `npm run test:coverage` | `vitest run --coverage`（v8 provider）。覆蓋率門檻（90% 陳述式/函式/程式碼行，80% 分支）僅針對 4 個特定檔案強制執行：`CodexExtractor.ts`、`PathInference.ts`、`SessionSearchEngine.ts`、`TimeFilter.ts` — 並非整個 repo 都套用 |
 | 監看模式 | `npm run test:watch` | 以監看模式執行 `vitest`，供本機開發使用 |
 | UI / E2E 測試 | `npm run test:ui` | 使用真實的 VS Code（釘選在 `1.96.0`）＋ Selenium（`vscode-extension-tester`）端到端驅動已封裝的擴充功能。透過 `tsconfig.test.ui.json` 編譯 `src/test/ui/**/*.ts`，再由 `run-ui-tests.mjs` 以暫存家目錄（每種 IDE 各一段合成對話）執行所有 `*.ui.test.js`。可在 `--` 後加上其他 `extest` 選項，例如 `npm run test:ui -- -s D:/ui-cache` |
+| Agents Window UI 測試 | `npm run test:agents` | 在已安裝的 VS Code（可用 `VSCODE_PATH` 指定）的真實 Agents Window 以滑鼠與鍵盤操作面板，使用暫時的設定檔與合成 session。分為 `window`、`sessions`、`clipboard` 和 `parity`，其中 `parity` 逐一比對側邊欄的右鍵選單。完整執行時，若有面板命令從未被操作也會失敗。只跑部分：`npm run test:agents -- sessions` |
 | 僅設定 UI 測試環境 | `npm run test:ui:setup` | `extest setup-tests -c 1.96.0` — 下載／準備 VS Code + ChromeDriver 配對，但不執行任何測試 |
 | UI 展示／錄製執行 | `npm run test:ui:demo` | 寫入展示用設定（`write-demo-settings.cjs`），編譯與上面相同的 `tsconfig.test.ui.json` 原始檔，接著只執行 `*.visual.js` 檔案（目前是 `sidebar-demo.visual.ts`），並將 JSON 報告寫入 `test-results/demo-code-settings.generated.json`。這是用來產生展示畫面的錄製走查，不是正確性測試 — 詳見下方該檔案自身的說明 |
 | mcp-server 單元測試 | `npm run test:mcp-server` | `vitest run --config mcp-server/vitest.config.ts` — 一份獨立的 Vitest 設定，範圍限定在 `mcp-server/src/test/**`，因為 `mcp-server` 不在根目錄設定檔的 `include` 範圍內，也不需要根目錄的 `vscode` mock alias（它是一個純 Node 行程，不是 extension-host 程式碼） |
@@ -32,14 +33,14 @@
 
 本 repo 的測試配置與其他 Pain-Labs/QuickPrompt 家族專案不同：根目錄套件與 `mcp-server` 套件
 兩者都使用 **Vitest**，不是 Jest（PromptManager 的 `mcp-server` 套件則是用獨立的 Jest 設定）。
-所有 18 個與測試相關的檔案都位於 `src/test/` 底下，另外還有 2 個位於 `mcp-server/src/test/`：
+測試檔案位於 `src/test/` 與 `mcp-server/src/test/`：
 
-- **16 個檔案**是由 Vitest 執行的一般 `*.test.ts` 單元測試（`src/test/config/`、`src/test/copilot/`、`src/test/core/`、`src/test/security/`，以及 `src/test/ui/` 中的一個）。
+- 一般的 `*.test.ts` 是由 Vitest 執行的單元測試，包含 `src/test/ui/` 裡的檔案。
 - **2 個檔案**是真正的 `*.ui.test.ts` E2E 套件（`src/test/ui/` 的 `sidebar.ui.test.ts` 與 `sessions.ui.test.ts`），只透過 `extest`/`test:ui` 執行，Vitest 不會執行它們（被 `vitest.config.ts` 的 `exclude: ['src/test/**/*.ui.test.ts']` 排除）。
 - **1 個檔案**，`src/test/ui/SessionHandoffProvider.test.ts`，儘管它與 E2E 測試同樣位於 `ui/` 目錄底下，卻是一般的 Vitest 單元測試 — 決定它被 Vitest 而非 `extest` 執行的關鍵，是它的 `.test.ts`（而非 `.ui.test.ts`）副檔名。不要假設 `src/test/ui/` 底下的一切都是 E2E 測試；重點在於副檔名，不是資料夾。
 
 另外還有兩個檔案位於 `src/test/ui/`，但既不是單元測試也不是 E2E 測試 — 它們是共用的輔助程式碼，
-本身並非測試檔案，因此不計入前述的「18」個檔案：
+本身並非測試檔案：
 
 - `recording.ts` — 一個輔助類別（`UiRecording`），在 UI 測試執行期間定期擷取螢幕截圖，並透過 `ffmpeg` 拼接成 `.mp4`/gif，供展示執行使用。
 - `write-demo-settings.cjs` — 在 `test:ui:demo` 執行前寫入一份適合展示用的 VS Code 設定檔。
@@ -67,6 +68,8 @@
 | `src/test/core/TimeFilter.test.ts` | `TimeFilter`：解析「today」/「yesterday」/「this week」標籤、最近幾天的時間範圍、單一日期與明確的時間區間、空白／不支援輸入時回傳 undefined，以及檢查 ISO 時間戳記是否落在解析出的範圍內 |
 | `src/test/security/AngleBracketSanitization.test.ts` | 篇幅最大的測試檔案，一個 `describe('angle bracket sanitization', ...)` 區塊涵蓋了**多個**（不只一個）extractor 的角括號／標籤移除：Cursor 的 `<user_query>` 包裝、樹狀標題擷取不會重組出標籤、Claude 的角括號內容移除（與 `maxItemChars` 截斷的交互作用），以及一大段以 Codex 為主的內容 — 過濾注入的 scaffolding／權限區塊、對注入訊息的角色／前綴判斷、解析 Codex rollout 紀錄（略過格式錯誤／注入的項目）、將非 user/非 assistant 的紀錄對應到系統訊息、以 workspace 過濾與空結果退回機制擷取 rollout 檔案、處理檔案系統失敗、忽略不符檔名與符號連結項目，以及遵守設定的遞迴深度限制 |
 | `src/test/ui/SessionHandoffProvider.test.ts` | 一個一般的 Vitest 單元測試（儘管位於 `src/test/ui/` — 見上方「檔案數量與配置」），涵蓋 `SessionItem` 提示框（tooltip）的建構（`MarkdownString`、粗體標題、專案／路徑行、精確 vs. 延遲載入／估計的訊息數量、home 圖示 vs. 留言討論圖示、描述格式化）、`SessionHandoffProvider.resolveTreeItem`（延遲載入訊息後更新提示框），以及 `SessionHandoffProvider.getChildren`（每個 IDE 的根項目、掃描狀態描述、首次展開時的 `LoadingItem`／觸發掃描、掃描後的 `SessionItem` 結果、home 圖示與已開啟的 workspace 資料夾比對，以及 `LoadMoreItem` 分頁） |
+| `src/test/ui/panelMenu.test.ts` | Agents Window 面板依 `package.json` 顯示每種項目的選單、按鈕與名稱，並計算 `when` 條件 |
+| `src/test/ui/treePanel.test.ts` | 面板的開啟與保持關閉、展開、選取、對正確項目執行選單命令、只更新有變的列、提示文字 |
 
 ## mcp-server 單元測試（`mcp-server/src/test/`）
 

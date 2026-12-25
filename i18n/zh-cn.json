@@ -53,5 +53,13 @@
     "search.noSessions": "所有 IDE 均未找到任何 Session。",
     "mcpConfig.beta.disabled": "MCP 配置目前为 Beta 功能且默认关闭。要在设置中启用吗？",
     "mcpConfig.beta.enable": "启用（全局）",
-    "mcpConfig.beta.openSettings": "打开设置"
+    "mcpConfig.beta.openSettings": "打开设置",
+    "agents.browse": "选择其他文件夹…",
+    "agents.pickFolder": "选择此会话的文件夹或 worktree",
+    "agents.localOnly": "仅支持本地文件夹。",
+    "agents.failed": "Edo Tensei: {0}",
+    "agents.panel.title": "Edo Tensei",
+    "agents.panel.changeFolder": "更改文件夹",
+    "agents.empty": "没有条目。",
+    "agents.noFolder": "请先选择文件夹。"
 }

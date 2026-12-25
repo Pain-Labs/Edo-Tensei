@@ -77,6 +77,10 @@ This tool is named after this concept to symbolize "context reincarnation" in AI
 5. (Optional) Right-click a session for **Advanced** options like Export or Preview. Use the IDE-row **Export All** button (💾) to export every session for that IDE.
 6. **Paste** the prompt into your target IDE/Agent and continue.
 
+### In the VS Code Agents Window
+
+Edo Tensei opens a panel with the same IDE list, sessions, buttons and right-click menus as the sidebar. Install the extension in the [default profile](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window). The panel opens by itself when the session has a local folder. If you closed it, run **Edo Tensei: Open Sessions Panel** from the Command Palette. Click a session to copy its handoff prompt, then paste it into the chat.
+
 ---
 
 ## Configuration

@@ -77,6 +77,10 @@
 5. (선택 사항) 세션을 우클릭하면 내보내기나 미리보기와 같은 **고급 기능** (Advanced)을 사용할 수 있습니다. IDE 행의 **Export All** 버튼으로 해당 IDE의 모든 세션을 내보낼 수 있습니다.
 6. 새로운 IDE / AI 에이전트에 프롬프트를 **붙여넣고** 작업을 계속합니다.
 
+### VS Code Agents Window에서 사용하기
+
+사이드바와 같은 IDE 목록, 세션, 버튼, 우클릭 메뉴를 갖춘 패널이 열립니다. 확장은 [기본 프로필](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window)에 설치하세요. 작업 중인 세션에 로컬 폴더가 있으면 패널이 자동으로 열립니다. 닫았다면 명령 팔레트에서 **Edo Tensei: 세션 패널 열기**를 실행하세요. 세션을 클릭해 핸드오프 프롬프트를 복사한 뒤 채팅에 붙여 넣습니다.
+
 ---
 
 ## 설정

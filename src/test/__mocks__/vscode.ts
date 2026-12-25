@@ -2,12 +2,24 @@ export const workspace = {
   getConfiguration: (_section?: string) => ({
     get: <T>(_key: string, defaultValue: T): T => defaultValue,
   }),
+  onDidChangeConfiguration: () => ({ dispose: () => undefined }),
   workspaceFolders: undefined as Array<{ name?: string; uri: { fsPath: string } }> | undefined,
 }
 
 export const window = {
   showQuickPick: async (_items: unknown, _options?: unknown): Promise<unknown> => undefined,
+  showWarningMessage: async (_message: string): Promise<unknown> => undefined,
   showErrorMessage: async (_message: string): Promise<unknown> => undefined,
+}
+
+export const commands = {
+  executeCommand: async (_command: string, ..._args: unknown[]): Promise<unknown> => undefined,
+}
+
+export const ViewColumn = { One: 1 } as const
+
+export class CancellationTokenSource {
+  token = {}
 }
 
 export const TreeItemCollapsibleState = {

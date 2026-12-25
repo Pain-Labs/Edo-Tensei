@@ -1,0 +1,26 @@
+/** Webviews cannot use VS Code's icon font, so the icons of the sidebar are drawn here (16x16 strokes). */
+export const ICONS: Record<string, string> = {
+    'chevron': 'M6 4l4 4-4 4',
+    'folder-opened': 'M2 13V3h4l1.5 2H13v2M2 13l2.5-6H15l-2.5 6z',
+    'refresh': 'M13 8a5 5 0 11-1.5-3.5M13 2v3h-3',
+    'copy': 'M5 5V2h8v9h-3M3 5h7v9H3z',
+    'cloud-download': 'M4.5 11a3 3 0 01.3-6 4 4 0 017.4 1.2A2.5 2.5 0 0112 11M8 7.5V14M5.8 11.8L8 14l2.2-2.2',
+    'chevron-down': 'M4 6l4 4 4-4',
+    'settings-gear': 'M8 5.8a2.2 2.2 0 100 4.4 2.2 2.2 0 000-4.4M8 2v2M8 12v2M2 8h2M12 8h2M3.8 3.8l1.4 1.4M10.8 10.8l1.4 1.4M12.2 3.8l-1.4 1.4M5.2 10.8l-1.4 1.4',
+    'zap': 'M9 2L4 9h4l-1 5 5-7H8z',
+    'server-environment': 'M2 3h12v4H2zM2 9h12v4H2zM4.5 5h1M4.5 11h1',
+    'save': 'M3 3h8l2 2v8H3zM5.5 3v3h4V3M5 13V9h6v4',
+    'save-all': 'M5 2h7l2 2v7H5zM7 2v3h4V2M2 5v9h9',
+    'link': 'M7 9l2-2M6.5 5l2-2a2.8 2.8 0 014 4l-2 2M9.5 11l-2 2a2.8 2.8 0 01-4-4l2-2',
+    'account': 'M8 3a2.5 2.5 0 100 5 2.5 2.5 0 000-5M3 14c0-3 2-4.5 5-4.5s5 1.5 5 4.5',
+    'github-inverted': 'M6 14v-2.5c-2 .5-2.5-1-3-1.5M10 14v-3c0-.7-.2-1-.5-1.3 2-.2 3.5-1 3.5-3.7 0-1-.3-1.7-.9-2.3.2-.7.1-1.3-.1-1.7-.8 0-1.5.4-2 .8a7 7 0 00-4 0c-.5-.4-1.2-.8-2-.8-.2.4-.3 1-.1 1.7C3.3 4.3 3 5 3 6c0 2.7 1.5 3.5 3.5 3.7-.3.3-.5.8-.5 1.3',
+    'cloud': 'M5 12a3 3 0 01-.2-6A4 4 0 0112 7a2.5 2.5 0 01-.5 5z',
+    'rocket': 'M6 10L4 8c1-3 4-6 9-5 1 5-2 8-5 9zM4 8H2.5L4 5.5h1.5M8 12v1.5l2.5-1.5v-1.5M4 10.5L2.5 13.5l3-1.5',
+    'beaker': 'M6 2h4M6.5 2v4L3 13h10L9.5 6V2M5 10h6',
+    'robot': 'M3 6h10v7H3zM8 6V3M7 3h2M6 9v1M10 9v1M1.5 9v2M14.5 9v2',
+    'terminal-bash': 'M2 3h12v10H2zM4.5 6l2 2-2 2M8 10h3.5',
+    'folder': 'M2 4h4l1.5 2H14v7H2z',
+    'loading': 'M8 2a6 6 0 106 6',
+    'home': 'M2 8l6-5 6 5M4 7v6h3V9.5h2V13h3V7',
+    'comment-discussion': 'M2 3h9v6H6l-2 2V9H2zM13 6h1v6h-1.5v1.5L11 12H8'
+};

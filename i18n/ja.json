@@ -53,5 +53,13 @@
     "search.noSessions": "すべての IDE でセッションが見つかりませんでした。",
     "mcpConfig.beta.disabled": "MCP Config is a beta feature and is currently disabled. Enable it in Settings?",
     "mcpConfig.beta.enable": "Enable (Global)",
-    "mcpConfig.beta.openSettings": "Open Settings"
+    "mcpConfig.beta.openSettings": "Open Settings",
+    "agents.browse": "別のフォルダーを選択…",
+    "agents.pickFolder": "このセッションのフォルダーまたは worktree を選択",
+    "agents.localOnly": "ローカルフォルダーのみ対応しています。",
+    "agents.failed": "Edo Tensei: {0}",
+    "agents.panel.title": "Edo Tensei",
+    "agents.panel.changeFolder": "フォルダーを変更",
+    "agents.empty": "項目がありません。",
+    "agents.noFolder": "先にフォルダーを選択してください。"
 }
